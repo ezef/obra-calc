@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ObraCalc — Mockup UI/UX</title>
+  <style>
+    :root {
+      --bg: #f8f6f2;
+      --surface: #ffffff;
+      --surface-soft: #f3f0ea;
+      --border: #e6e2dc;
+      --border-input: #d6d1c9;
+      --text: #1e2229;
+      --text-muted: #646b75;
+      --text-light: #8b929c;
+
+      /* Acentos por dominio (cálido + color-coding claro) */
+      --primary: #d95d39;       /* Terracota / Ladrillo */
+      --primary-hover: #c04b29;
+      --primary-soft: #fff1ec;
+
+      --blue: #2563eb;          /* Hormigón / Estructuras */
+      --blue-soft: #eff6ff;
+
+      --green: #15803d;         /* Completo / OK */
+      --green-soft: #ecfdf5;
+
+      --amber: #b45309;         /* Pendiente / Alerta */
+      --amber-soft: #fffbeb;
+
+      --shadow-sm: 0 1px 2px rgba(30, 34, 41, 0.05);
+      --shadow-md: 0 4px 12px rgba(30, 34, 41, 0.07);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Top Navbar (1 sola fila limpia) */
+    .navbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #d95d39, #ea7b4f);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 6px rgba(217, 93, 57, 0.28);
+    }
+
+    .project-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .project-pill select {
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      font-family: inherit;
+    }
+
+    /* Segmented Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-input);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: all 0.12s ease;
+    }
+
+    .btn:hover { background: var(--surface-soft); }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(217, 93, 57, 0.24);
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-blue {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+    }
+
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
+    .btn-ghost:hover { background: var(--surface-soft); color: var(--text); }
+
+    .input, .select {
+      height: 38px;
+      border: 1px solid var(--border-input);
+      border-radius: var(--radius-sm);
+      padding: 0 11px;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(217, 93, 57, 0.14);
+    }
+
+    .input-unit {
+      display: flex;
+      align-items: center;
+      height: 38px;
+      border: 1px solid var(--border-input);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .input-unit:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(217, 93, 57, 0.14);
+    }
+
+    .input-unit input {
+      border: none;
+      outline: none;
+      flex: 1;
+      min-width: 0;
+      padding: 0 10px;
+      font-size: 14px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    .input-unit span {
+      padding: 0 10px;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      border-left: 1px solid var(--border);
+    }
+
+    /* Main Workspace Layout: 2 Columnas (Inputs + Sticky Summary) */
+    .main {
+      padding: 24px 0 56px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    /* Cards con Progressive Disclosure */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .card-active {
+      border-color: #ebc2b5;
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-active-blue {
+      border-color: #bfdbfe;
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-head {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .card-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pill-terracotta { background: var(--primary-soft); color: var(--primary); }
+    .pill-blue { background: var(--blue-soft); color: var(--blue); }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+
+    .card-body {
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .step-block {
+      margin-top: 16px;
+    }
+
+    .step-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fields-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    /* Aberturas como chips limpios */
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .chip button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    .chip button:hover { color: var(--primary); }
+
+    /* Segmented selector para cara de revoque */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .revoque-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .check-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .check-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .check-item:last-child { margin-bottom: 0; }
+    .check-item input { accent-color: var(--primary); width: 16px; height: 16px; }
+
+    /* Sticky Summary Panel (Derecha) */
+    .summary-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 18px;
+      position: sticky;
+      top: 84px;
+    }
+
+    .summary-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .summary-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 14px;
+    }
+
+    .summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 9px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .summary-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .summary-name { font-size: 13px; font-weight: 500; }
+    .summary-detail { font-size: 11px; color: var(--text-muted); }
+    .summary-qty { font-size: 15px; font-weight: 700; text-align: right; white-space: nowrap; }
+
+    /* Collapsed items */
+    .collapsed-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Tables (Compras & Presupuesto) */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+
+    .progress-track {
+      height: 8px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 42%;
+      background: linear-gradient(90deg, var(--primary), #ea7b4f);
+      border-radius: 999px;
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .cat-header td {
+      background: #faf9f6;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      padding: 8px 16px;
+    }
+
+    /* Modales (Progressive Disclosure para Ajustes y Guía) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 34, 41, 0.45);
+      display: none;
+      place-items: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-head h3 { margin: 0; font-size: 17px; }
+
+    .guide-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .guide-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13px;
+    }
+
+    .guide-row strong { display: block; margin-bottom: 3px; color: var(--primary); }
+
+    @media (max-width: 900px) {
+      .split-layout { grid-template-columns: 1fr; }
+      .summary-panel { position: static; }
+      .revoque-cols { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR LIMPIA -->
+  <header class="navbar">
+    <div class="container">
+      <div class="nav-inner">
+        <div class="nav-left">
+          <div class="logo">
+            <div class="logo-icon">OC</div>
+            <span>ObraCalc</span>
+          </div>
+          <div class="project-pill">
+            <select aria-label="Seleccionar obra">
+              <option>Ampliación Quincho</option>
+              <option>Casa Lote 4</option>
+              <option>+ Nueva obra...</option>
+            </select>
+          </div>
+        </div>
+
+        <nav class="nav-tabs">
+          <button class="tab-btn active" data-tab="walls">
+            <span class="dot" style="background: var(--primary);"></span> Paredes
+          </button>
+          <button class="tab-btn" data-tab="structures">
+            <span class="dot" style="background: var(--blue);"></span> Estructuras
+          </button>
+          <button class="tab-btn" data-tab="shopping">
+            <span class="dot" style="background: var(--green);"></span> Lista de Compras
+          </button>
+          <button class="tab-btn" data-tab="budget">
+            <span class="dot" style="background: var(--amber);"></span> Presupuesto
+          </button>
+        </nav>
+
+        <div class="nav-actions">
+          <button class="btn btn-sm" onclick="openModal('modal-guide')">Guía baldes</button>
+          <button class="btn btn-sm" onclick="openModal('modal-settings')">Ajustes (10%)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- TAB 1: PAREDES Y REVOQUES -->
+      <section id="tab-walls" class="tab-panel active">
+        <div class="split-layout">
+          <div>
+            <div class="page-header">
+              <h1 class="page-title">Paredes y Revoques</h1>
+              <button class="btn btn-primary">+ Agregar pared</button>
+            </div>
+
+            <!-- Pared Activa (Expandida) -->
+            <article class="card card-active">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="pill-tag pill-terracotta">Editando</span>
+                  <strong>Pared Living Norte</strong>
+                </div>
+                <span class="pill-tag pill-terracotta num">8,40 m² netos</span>
+              </div>
+
+              <div class="card-body">
+                <!-- Paso 1: Medidas -->
+                <div class="step-block">
+                  <div class="step-label">1. Medidas de la pared</div>
+                  <div class="fields-row">
+                    <div class="field" style="grid-column: span 2;">
+                      <label>Nombre (opcional)</label>
+                      <input class="input" type="text" value="Pared Living Norte" />
+                    </div>
+                    <div class="field">
+                      <label>Ancho</label>
+                      <div class="input-unit"><input type="number" value="450" /><span>cm</span></div>
+                    </div>
+                    <div class="field">
+                      <label>Alto</label>
+                      <div class="input-unit"><input type="number" value="280" /><span>cm</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Paso 2: Aberturas (como chips compactos) -->
+                <div class="step-block">
+                  <div class="step-label">
+                    <span>2. Aberturas a restar (−4,20 m²)</span>
+                    <button class="btn btn-sm">+ Abertura</button>
+                  </div>
+                  <div class="chips-wrap num">
+                    <div class="chip">
+                      <span>Ventana balcón · <strong>200 × 210 cm</strong></span>
+                      <button title="Quitar">×</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Paso 3: Ladrillos -->
+                <div class="step-block">
+                  <div class="step-label">3. Ladrillo y mortero de unión</div>
+                  <div class="fields-row">
+                    <div class="field" style="grid-column: span 2;">
+                      <label>Tipo de ladrillo</label>
+                      <select class="select">
+                        <option>Hueco del 12 (12 × 18 × 33 cm)</option>
+                        <option>Hueco del 8 (8 × 18 × 33 cm)</option>
+                        <option>Hueco del 18 (18 × 18 × 33 cm)</option>
+                        <option>Común a soga (12 × 5 × 25 cm)</option>
+                        <option>Bloque hormigón del 13 (13 × 19 × 39 cm)</option>
+                        <option>Retak 15 cm (15 × 25 × 50 cm)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Espesor junta</label>
+                      <div class="input-unit"><input type="number" value="2" /><span>cm</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Paso 4: Revoques -->
+                <div class="step-block">
+                  <div class="step-label">4. Revoque</div>
+                  <div class="segmented">
+                    <button class="active">Ambos lados</button>
+                    <button>Solo Interior</button>
+                    <button>Solo Exterior</button>
+                    <button>Sin revoque</button>
+                  </div>
+                  <div class="revoque-cols">
+                    <div class="check-card">
+                      <div class="check-card-title">Interior</div>
+                      <label class="check-item"><input type="checkbox" checked /> Grueso</label>
+                      <label class="check-item"><input type="checkbox" /> Fino</label>
+                    </div>
+                    <div class="check-card">
+                      <div class="check-card-title">Exterior</div>
+                      <label class="check-item"><input type="checkbox" checked /> Capa aisladora</label>
+                      <label class="check-item"><input type="checkbox" checked /> Grueso</label>
+                      <label class="check-item"><input type="checkbox" /> Fino</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Pared 2 (Colapsada para reducir ruido visual) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <strong>Medianera Este</strong>
+                  <span class="collapsed-meta num">320 × 280 cm · Hueco del 18 · Revoque Ext.</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="pill-tag pill-terracotta num">8,96 m²</span>
+                  <button class="btn btn-sm btn-ghost">Editar</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- STICKY SUMMARY PANEL -->
+          <aside class="summary-panel">
+            <h2 class="summary-title">Materiales de Paredes</h2>
+            <p class="summary-sub">Incluye 10% de desperdicio · 17,36 m² netos</p>
+
+            <div class="summary-list num">
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Ladrillo Hueco del 12</div>
+                  <div class="summary-detail">Pared Living Norte</div>
+                </div>
+                <div class="summary-qty">132 u.</div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Ladrillo Hueco del 18</div>
+                  <div class="summary-detail">Medianera Este</div>
+                </div>
+                <div class="summary-qty">141 u.</div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Cemento Portland</div>
+                  <div class="summary-detail">Mortero + revoques</div>
+                </div>
+                <div class="summary-qty">9 bolsas <div class="summary-detail">25 kg c/u</div></div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Cal Hidráulica</div>
+                  <div class="summary-detail">Mortero + grueso</div>
+                </div>
+                <div class="summary-qty">6 bolsas <div class="summary-detail">30 kg c/u</div></div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Arena gruesa</div>
+                  <div class="summary-detail">1,08 m³ totales</div>
+                </div>
+                <div class="summary-qty">2 bolsones <div class="summary-detail">1 m³ c/u</div></div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Hidrófugo químico</div>
+                  <div class="summary-detail">Capa aisladora ext.</div>
+                </div>
+                <div class="summary-qty">5,5 L</div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="switchTab('shopping')">
+              Ver lista de compras →
+            </button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: COLUMNAS, VIGAS Y LOSAS -->
+      <section id="tab-structures" class="tab-panel">
+        <div class="split-layout">
+          <div>
+            <div class="page-header">
+              <h1 class="page-title">Columnas, Vigas y Losas</h1>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-blue btn-sm">+ Columna</button>
+                <button class="btn btn-blue btn-sm">+ Viga</button>
+                <button class="btn btn-blue btn-sm">+ Losa</button>
+              </div>
+            </div>
+
+            <!-- Columnas -->
+            <article class="card card-active-blue">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="pill-tag pill-blue">Columnas</span>
+                  <strong>Columnas galería (×4)</strong>
+                </div>
+                <span class="pill-tag pill-blue num">0,48 m³</span>
+              </div>
+              <div class="card-body">
+                <div class="step-block">
+                  <div class="fields-row">
+                    <div class="field">
+                      <label>Cantidad</label>
+                      <div class="input-unit"><input type="number" value="4" /><span>u.</span></div>
+                    </div>
+                    <div class="field">
+                      <label>Ancho</label>
+                      <div class="input-unit"><input type="number" value="20" /><span>cm</span></div>
+                    </div>
+                    <div class="field">
+                      <label>Profundidad</label>
+                      <div class="input-unit"><input type="number" value="20" /><span>cm</span></div>
+                    </div>
+                    <div class="field">
+                      <label>Altura</label>
+                      <div class="input-unit"><input type="number" value="300" /><span>cm</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="step-block">
+                  <div class="step-label">Armadura de hierro</div>
+                  <div class="fields-row">
+                    <div class="field">
+                      <label>Hierros / columna</label>
+                      <div class="input-unit"><input type="number" value="4" /><span>u.</span></div>
+                    </div>
+                    <div class="field">
+                      <label>Diámetro</label>
+                      <select class="select">
+                        <option>Ø 12 mm</option>
+                        <option>Ø 10 mm</option>
+                        <option>Ø 8 mm</option>
+                        <option>Ø 16 mm</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Estribos Ø 6 cada</label>
+                      <div class="input-unit"><input type="number" value="18" /><span>cm</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Viga colapsada -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="pill-tag pill-blue">Vigas</span>
+                  <strong>Viga dintel (×2)</strong>
+                  <span class="collapsed-meta num">20 × 30 × 450 cm</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="pill-tag pill-blue num">0,54 m³</span>
+                  <button class="btn btn-sm btn-ghost">Editar</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Losa colapsada -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="pill-tag pill-blue">Losa</span>
+                  <strong>Losa galería</strong>
+                  <span class="collapsed-meta num">450 × 320 × 12 cm</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="pill-tag pill-blue num">1,73 m³</span>
+                  <button class="btn btn-sm btn-ghost">Editar</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- STICKY SUMMARY PANEL ESTRUCTURAS -->
+          <aside class="summary-panel">
+            <h2 class="summary-title">Materiales de Estructura</h2>
+            <p class="summary-sub">Mezcla 1:2:3 · 3,02 m³ totales (c/ 10% desp.)</p>
+
+            <div class="summary-list num">
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Cemento Portland</div>
+                  <div class="summary-detail">Para 3,02 m³ hormigón</div>
+                </div>
+                <div class="summary-qty">42 bolsas <div class="summary-detail">25 kg c/u</div></div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Arena gruesa</div>
+                  <div class="summary-detail">1,51 m³ netos</div>
+                </div>
+                <div class="summary-qty">2 bolsones <div class="summary-detail">1 m³ c/u</div></div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Piedra partida</div>
+                  <div class="summary-detail">2,27 m³ netos</div>
+                </div>
+                <div class="summary-qty">3 bolsones <div class="summary-detail">1 m³ c/u</div></div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Hierro Ø 12 mm</div>
+                  <div class="summary-detail">48 m lineales</div>
+                </div>
+                <div class="summary-qty">4 barras <div class="summary-detail">12 m c/u</div></div>
+              </div>
+              <div class="summary-item">
+                <div>
+                  <div class="summary-name">Hierro Ø 6 mm (estribos)</div>
+                  <div class="summary-detail">46 m lineales</div>
+                </div>
+                <div class="summary-qty">4 barras <div class="summary-detail">12 m c/u</div></div>
+              </div>
+            </div>
+
+            <button class="btn btn-blue" style="width:100%; justify-content:center;" onclick="switchTab('shopping')">
+              Ver lista de compras →
+            </button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 3: LISTA DE COMPRAS -->
+      <section id="tab-shopping" class="tab-panel">
+        <div class="page-header">
+          <h1 class="page-title">Lista de Compras</h1>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="openBulkPurchaseModal()">+ Cargar nueva compra</button>
+            <button class="btn btn-sm">Copiar faltantes (WhatsApp)</button>
+            <button class="btn btn-sm">Imprimir / PDF</button>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="kpi-label">Progreso de compra</div>
+            <div id="shop-progress-pct" class="kpi-val num">43%</div>
+            <div class="progress-track"><div id="shop-progress-bar" class="progress-fill" style="width:43%;"></div></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Estado general</div>
+            <div id="shop-status-summary" class="kpi-val num" style="color: var(--green);">1 / 6 completos</div>
+          </div>
+        </div>
+
+        <!-- Tabla consolidada a ancho completo -->
+        <div class="table-card" style="margin-bottom: 24px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Total necesario</th>
+                <th>Ya comprado</th>
+                <th>Falta comprar</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="shopping-tbody" class="num"></tbody>
+          </table>
+        </div>
+
+        <!-- Histórico de compras abajo -->
+        <div class="page-header" style="margin-bottom: 12px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <h2 class="section-title" style="font-size:17px; margin:0;">Histórico de compras</h2>
+            <span id="history-count" class="pill-tag pill-terracotta">2 compras</span>
+          </div>
+          <button class="btn btn-sm" onclick="openBulkPurchaseModal()">+ Cargar nueva compra</button>
+        </div>
+
+        <div id="purchase-history" class="num" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
+      <!-- TAB 4: PRESUPUESTO -->
+      <section id="tab-budget" class="tab-panel">
+        <div class="page-header">
+          <h1 class="page-title">Presupuesto Estimado</h1>
+        </div>
+
+        <div class="kpi-row num">
+          <div class="kpi">
+            <div class="kpi-label">Total estimado de obra</div>
+            <div class="kpi-val">$ 1.248.400</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Ya invertido</div>
+            <div class="kpi-val" style="color: var(--green);">$ 328.800</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Falta gastar</div>
+            <div class="kpi-val" style="color: var(--primary);">$ 919.600</div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Total necesario</th>
+                <th style="width: 190px;">Precio unitario</th>
+                <th style="text-align:right;">Subtotal</th>
+                <th style="text-align:right;">Saldo pendiente</th>
+              </tr>
+            </thead>
+            <tbody class="num">
+              <tr>
+                <td><strong>Cemento Portland 25 kg</strong></td>
+                <td>51 bolsas</td>
+                <td><div class="input-unit"><input type="number" value="6800" /><span>$/bolsa</span></div></td>
+                <td style="text-align:right;">$ 346.800</td>
+                <td style="text-align:right; color: var(--primary);"><strong>$ 210.800</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Cal Hidráulica 30 kg</strong></td>
+                <td>6 bolsas</td>
+                <td><div class="input-unit"><input type="number" value="5200" /><span>$/bolsa</span></div></td>
+                <td style="text-align:right;">$ 31.200</td>
+                <td style="text-align:right; color: var(--green);"><strong>$ 0</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Arena gruesa (bolsón 1 m³)</strong></td>
+                <td>3 bolsones</td>
+                <td><div class="input-unit"><input type="number" value="42000" /><span>$/bolsón</span></div></td>
+                <td style="text-align:right;">$ 126.000</td>
+                <td style="text-align:right; color: var(--primary);"><strong>$ 84.000</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Piedra partida (bolsón 1 m³)</strong></td>
+                <td>3 bolsones</td>
+                <td><div class="input-unit"><input type="number" value="78000" /><span>$/bolsón</span></div></td>
+                <td style="text-align:right;">$ 234.000</td>
+                <td style="text-align:right; color: var(--primary);"><strong>$ 234.000</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL CARGAR NUEVA COMPRA (Múltiples ítems de una sola vez) -->
+  <div id="modal-purchase" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-purchase')">
+    <div class="modal" style="max-width: 640px;">
+      <div class="modal-head">
+        <h3>Cargar nueva compra</h3>
+        <button class="btn btn-sm btn-ghost" onclick="closeModal('modal-purchase')">Cerrar</button>
+      </div>
+      <form onsubmit="saveBulkPurchase(event)">
+        <div class="fields-row" style="margin-bottom: 14px;">
+          <div class="field">
+            <label>Fecha de compra</label>
+            <input id="bulk-date" class="input" type="date" />
+          </div>
+          <div class="field" style="grid-column: span 2;">
+            <label>Proveedor o nota (opcional)</label>
+            <input id="bulk-note" class="input" type="text" placeholder="Ej: Corralón Norte · Cuota 1" />
+          </div>
+        </div>
+
+        <div class="step-label" style="margin-bottom: 8px;">
+          <span>Ingresá las cantidades compradas hoy (dejá en 0 o vacío lo que no compraste)</span>
+        </div>
+
+        <div id="bulk-items-list" class="num" style="max-height: 330px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 16px;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" onclick="closeModal('modal-purchase')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar compra</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL AJUSTES (Progressive disclosure) -->
+  <div id="modal-settings" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-settings')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Ajustes de la Obra</h3>
+        <button class="btn btn-sm btn-ghost" onclick="closeModal('modal-settings')">Cerrar</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="field">
+          <label>Porcentaje de desperdicio</label>
+          <div class="input-unit"><input type="number" value="10" /><span>%</span></div>
+        </div>
+        <div class="field">
+          <label>Dosificación de hormigón</label>
+          <select class="select">
+            <option>1:2:3 Estructural (~H21)</option>
+            <option>1:3:3 Estándar</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; padding-top:8px; border-top:1px solid var(--border);">
+          <button class="btn btn-sm" style="flex:1; justify-content:center;">Exportar respaldo JSON</button>
+          <button class="btn btn-sm" style="flex:1; justify-content:center;">Importar JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GUÍA EN BALDES -->
+  <div id="modal-guide" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-guide')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Guía rápida en baldes de albañil</h3>
+        <button class="btn btn-sm btn-ghost" onclick="closeModal('modal-guide')">Cerrar</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-row">
+          <strong>Mortero de pegado y Revoque grueso</strong>
+          ¼ balde cemento + 1 balde cal hidráulica + 3 baldes arena gruesa.
+        </div>
+        <div class="guide-row">
+          <strong>Capa aisladora</strong>
+          1 balde cemento + 3 baldes arena mediana + agua con aditivo (1:10).
+        </div>
+        <div class="guide-row">
+          <strong>Revoque fino</strong>
+          1 balde cal aérea + 3 arena fina (+ ⅛ cemento interior / ½ exterior).
+        </div>
+        <div class="guide-row">
+          <strong>Hormigón (1:2:3 / 1:3:3)</strong>
+          1 balde cemento + 2 (o 3) arena + 3 piedra partida.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(target) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === target);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'tab-' + target);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // Demo interactiva de compras por ticket/viaje (varios materiales de una sola vez)
+    const materials = [
+      { id: 'hueco12', cat: 'Ladrillos', name: 'Ladrillo Hueco del 12', needed: 200, unit: 'u.' },
+      { id: 'cemento', cat: 'Cemento y Cal', name: 'Cemento Portland (bolsas 25 kg)', needed: 51, unit: 'bolsas' },
+      { id: 'cal', cat: 'Cemento y Cal', name: 'Cal Hidráulica (bolsas 30 kg)', needed: 6, unit: 'bolsas' },
+      { id: 'arena', cat: 'Áridos (bolsones de 1 m³)', name: 'Arena gruesa', needed: 3, unit: 'bolsones', detail: '2,59 m³' },
+      { id: 'piedra', cat: 'Áridos (bolsones de 1 m³)', name: 'Piedra partida', needed: 3, unit: 'bolsones', detail: '2,27 m³' },
+      { id: 'hierro12', cat: 'Hierros', name: 'Hierro Ø 12 mm (barras 12 m)', needed: 4, unit: 'barras' }
+    ];
+
+    let purchaseTickets = [
+      {
+        id: 2,
+        date: '2026-12-04',
+        note: 'Segunda tanda · Corralón Norte',
+        items: [
+          { matId: 'hueco12', qty: 50 },
+          { matId: 'cemento', qty: 20 }
+        ]
+      },
+      {
+        id: 1,
+        date: '2026-12-03',
+        note: 'Primera compra',
+        items: [
+          { matId: 'hueco12', qty: 100 },
+          { matId: 'cal', qty: 6 }
+        ]
+      }
+    ];
+
+    function getBoughtByMat(matId) {
+      return purchaseTickets.reduce((sum, ticket) => {
+        const found = ticket.items.find(i => i.matId === matId);
+        return sum + (found ? found.qty : 0);
+      }, 0);
+    }
+
+    function openBulkPurchaseModal() {
+      document.getElementById('bulk-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('bulk-note').value = '';
+      const container = document.getElementById('bulk-items-list');
+      container.innerHTML = '';
+
+      materials.forEach(m => {
+        const bought = getBoughtByMat(m.id);
+        const remaining = Math.max(0, m.needed - bought);
+        const row = document.createElement('div');
+        row.style.cssText = 'display:grid; grid-template-columns: 1fr 150px auto; gap:10px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--border);';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:600; font-size:13px;">${m.name}</div>
+            <div class="summary-detail">${remaining === 0 ? 'Ya completo' : `Faltan ${remaining} ${m.unit}`}</div>
+          </div>
+          <div class="input-unit" style="height:34px;">
+            <input type="number" min="0" step="any" placeholder="0" data-mat="${m.id}" />
+            <span>${m.unit}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="fillRemaining('${m.id}', ${remaining})" ${remaining === 0 ? 'disabled style="opacity:0.4;"' : ''}>
+            Todo
+          </button>
+        `;
+        container.appendChild(row);
+      });
+
+      openModal('modal-purchase');
+    }
+
+    function fillRemaining(matId, remaining) {
+      const input = document.querySelector(`#bulk-items-list input[data-mat="${matId}"]`);
+      if (input) input.value = remaining;
+    }
+
+    function saveBulkPurchase(e) {
+      e.preventDefault();
+      const date = document.getElementById('bulk-date').value || new Date().toISOString().slice(0, 10);
+      const note = document.getElementById('bulk-note').value.trim();
+      const inputs = document.querySelectorAll('#bulk-items-list input[data-mat]');
+      const items = [];
+      inputs.forEach(inp => {
+        const qty = parseFloat(inp.value);
+        if (qty && qty > 0) {
+          items.push({ matId: inp.getAttribute('data-mat'), qty });
+        }
+      });
+      if (items.length === 0) return;
+
+      purchaseTickets.unshift({ id: Date.now(), date, note, items });
+      closeModal('modal-purchase');
+      renderShopping();
+    }
+
+    function deleteTicket(id) {
+      purchaseTickets = purchaseTickets.filter(t => t.id !== id);
+      renderShopping();
+    }
+
+    function renderShopping() {
+      const tbody = document.getElementById('shopping-tbody');
+      const historyEl = document.getElementById('purchase-history');
+      tbody.innerHTML = '';
+
+      let lastCat = '';
+      let completedCount = 0;
+      let totalNeededSum = 0;
+      let totalBoughtClamped = 0;
+
+      materials.forEach(m => {
+        if (m.cat !== lastCat) {
+          lastCat = m.cat;
+          const catRow = document.createElement('tr');
+          catRow.className = 'cat-header';
+          catRow.innerHTML = `<td colspan="5">${m.cat}</td>`;
+          tbody.appendChild(catRow);
+        }
+
+        const bought = getBoughtByMat(m.id);
+        const remaining = Math.max(0, m.needed - bought);
+        const isDone = remaining === 0;
+        if (isDone) completedCount++;
+
+        totalNeededSum += m.needed;
+        totalBoughtClamped += Math.min(m.needed, bought);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <strong>${m.name}</strong>
+            ${m.detail ? `<div class="summary-detail">${m.detail}</div>` : ''}
+          </td>
+          <td>${m.needed} ${m.unit}</td>
+          <td><strong>${bought} ${m.unit}</strong></td>
+          <td><strong>${remaining} ${m.unit}</strong></td>
+          <td>
+            ${isDone
+              ? `<span class="pill-tag pill-green">Completo</span>`
+              : `<span class="pill-tag pill-amber">Falta comprar</span>`}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const pct = totalNeededSum > 0 ? Math.round((totalBoughtClamped / totalNeededSum) * 100) : 0;
+      document.getElementById('shop-progress-pct').textContent = pct + '%';
+      document.getElementById('shop-progress-bar').style.width = pct + '%';
+      document.getElementById('shop-status-summary').textContent = `${completedCount} / ${materials.length} completos`;
+
+      document.getElementById('history-count').textContent = `${purchaseTickets.length} ${purchaseTickets.length === 1 ? 'compra' : 'compras'}`;
+      historyEl.innerHTML = purchaseTickets.length === 0
+        ? '<div class="card" style="padding:18px; color:var(--text-muted); font-size:13px;">Todavía no cargaste ninguna compra.</div>'
+        : purchaseTickets.map(ticket => {
+            const chips = ticket.items.map(item => {
+              const mat = materials.find(m => m.id === item.matId);
+              return `<span class="chip"><strong>+${item.qty} ${mat ? mat.unit : ''}</strong> ${mat ? mat.name : ''}</span>`;
+            }).join('');
+            return `
+              <div class="card" style="margin-bottom:0; padding:14px 16px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+                  <div>
+                    <strong>${ticket.date}</strong>
+                    ${ticket.note ? `<span style="color:var(--text-muted); font-size:13px;"> · ${ticket.note}</span>` : ''}
+                  </div>
+                  <button class="btn btn-sm btn-ghost" onclick="deleteTicket(${ticket.id})">Eliminar</button>
+                </div>
+                <div class="chips-wrap">${chips}</div>
+              </div>
+            `;
+          }).join('');
+    }
+
+    renderShopping();
+  </script>
+</body>
+</html>
