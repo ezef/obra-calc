@@ -1,0 +1,173 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calculateBeam,
+  calculateColumn,
+  calculateProjectSummary,
+  calculateSlab,
+  calculateWall,
+  getPurchasedByMaterial,
+} from './calculations';
+import { Project, WallItem } from '../types/obra';
+
+const baseWall: WallItem = {
+  id: 'w1',
+  alias: 'Pared Living',
+  widthCm: 450,
+  heightCm: 280,
+  openings: [{ id: 'op1', alias: 'Ventana', widthCm: 200, heightCm: 210 }],
+  brickId: 'hueco_12',
+  jointCm: 2,
+  plaster: {
+    mode: 'none',
+    interior: { grueso: true, fino: false },
+    exterior: { capaAisladora: true, grueso: true, fino: false },
+  },
+};
+
+describe('Cálculo de paredes, aberturas, ladrillos y mortero', () => {
+  it('descuenta aberturas correctamente en cm -> m²', () => {
+    const res = calculateWall(baseWall, 0);
+    expect(res.grossAreaM2).toBeCloseTo(12.6, 4);
+    expect(res.openingsAreaM2).toBeCloseTo(4.2, 4);
+    expect(res.netAreaM2).toBeCloseTo(8.4, 4);
+    expect(res.hasOpeningOverflow).toBe(false);
+  });
+
+  it('limita el área neta a 0 si las aberturas superan el área bruta', () => {
+    const wallOverflow: WallItem = {
+      ...baseWall,
+      widthCm: 200,
+      heightCm: 200,
+      openings: [{ id: 'op1', alias: 'Portón', widthCm: 300, heightCm: 200 }],
+    };
+    const res = calculateWall(wallOverflow, 10);
+    expect(res.netAreaM2).toBe(0);
+    expect(res.hasOpeningOverflow).toBe(true);
+    expect(res.bricksCount).toBe(0);
+    expect(res.cementKg).toBe(0);
+  });
+
+  it('calcula ladrillos hueco 12 con junta de 2 cm y desperdicio del 10%', () => {
+    // Cara: 33x18 cm + junta 2 cm -> 0.35 x 0.20 = 0.07 m²/u -> 14.2857 u/m²
+    // 8.40 m² * 14.2857 = 120 ladrillos base -> * 1.10 = 132 ladrillos
+    const res = calculateWall(baseWall, 10);
+    expect(res.bricksPerM2).toBeCloseTo(1 / 0.07, 4);
+    expect(res.bricksCount).toBe(132);
+    expect(res.mortarVolumeM3).toBeGreaterThan(0.15);
+    expect(res.cementKg).toBeGreaterThan(0);
+    expect(res.hydraulicLimeKg).toBeGreaterThan(0);
+    expect(res.coarseSandM3).toBeGreaterThan(0);
+  });
+
+  it('suma revoque interior y exterior según checkboxes seleccionados', () => {
+    const wallWithPlaster: WallItem = {
+      ...baseWall,
+      openings: [],
+      widthCm: 100,
+      heightCm: 100, // 1 m² neto
+      plaster: {
+        mode: 'both',
+        interior: { grueso: true, fino: true },
+        exterior: { capaAisladora: true, grueso: true, fino: true },
+      },
+    };
+    const withoutPlaster = calculateWall({ ...wallWithPlaster, plaster: { ...wallWithPlaster.plaster, mode: 'none' } }, 0);
+    const withPlaster = calculateWall(wallWithPlaster, 0);
+
+    // Cemento extra por revoques en 1 m²: 3.0 + 0.5 + 4.5 + 3.0 + 1.0 = 12.0 kg
+    expect(withPlaster.cementKg - withoutPlaster.cementKg).toBeCloseTo(12.0, 4);
+    // Cal hidráulica extra: 4.7 + 3.6 = 8.3 kg
+    expect(withPlaster.hydraulicLimeKg - withoutPlaster.hydraulicLimeKg).toBeCloseTo(8.3, 4);
+    // Cal aérea: 1.7 + 1.2 = 2.9 kg
+    expect(withPlaster.aerialLimeKg).toBeCloseTo(2.9, 4);
+    // Aditivo aislante: 0.30 L
+    expect(withPlaster.waterprooferLiters).toBeCloseTo(0.3, 4);
+  });
+});
+
+describe('Cálculo de columnas, vigas y losas en cm', () => {
+  it('calcula volumen de columnas, cemento, arena, piedra, hierros y estribos', () => {
+    const res = calculateColumn(
+      {
+        id: 'c1',
+        alias: 'Columna galería',
+        quantity: 4,
+        widthCm: 20,
+        depthCm: 20,
+        heightCm: 300,
+        rebarCount: 4,
+        rebarDiameter: 12,
+        stirrupsEnabled: true,
+        stirrupSpacingCm: 20,
+      },
+      '1:2:3',
+      0
+    );
+    // 4 * 0.20 * 0.20 * 3.00 = 0.48 m³
+    expect(res.volumeM3).toBeCloseTo(0.48, 4);
+    expect(res.cementKg).toBeCloseTo(0.48 * 340, 4);
+    expect(res.coarseSandM3).toBeCloseTo(0.48 * 0.5, 4);
+    expect(res.stoneM3).toBeCloseTo(0.48 * 0.75, 4);
+    // 4 cols * 4 hierros * 3 m = 48 m
+    expect(res.rebarMetersByDiameter[12]).toBeCloseTo(48, 4);
+    // Estribos: floor(300/20)+1 = 16 por col -> 64 estribos. Perímetro (2*(15+15)+10)/100 = 0.70 m -> 44.8 m
+    expect(res.rebarMetersByDiameter[6]).toBeCloseTo(44.8, 4);
+  });
+
+  it('calcula volumen de vigas y losas con mezcla 1:3:3', () => {
+    const beamRes = calculateBeam(
+      {
+        id: 'b1',
+        alias: 'Viga',
+        quantity: 2,
+        widthCm: 20,
+        heightCm: 30,
+        lengthCm: 500,
+        rebarCount: 4,
+        rebarDiameter: 10,
+        stirrupsEnabled: false,
+        stirrupSpacingCm: 20,
+      },
+      '1:3:3',
+      0
+    );
+    // 2 * 0.20 * 0.30 * 5.00 = 0.60 m³
+    expect(beamRes.volumeM3).toBeCloseTo(0.6, 4);
+    expect(beamRes.cementKg).toBeCloseTo(180, 4);
+
+    const slabRes = calculateSlab(
+      { id: 's1', alias: 'Losa', widthCm: 400, lengthCm: 500, thicknessCm: 10 },
+      '1:3:3',
+      10
+    );
+    // Base: 4 * 5 * 0.10 = 2.00 m³ -> +10% = 2.20 m³
+    expect(slabRes.volumeM3).toBeCloseTo(2.2, 4);
+  });
+});
+
+describe('Consolidado de proyecto y compras acumulativas en cuotas', () => {
+  it('consolida bolsas de 25kg/30kg, bolsones de 1 m³ y suma tickets de compra', () => {
+    const project: Project = {
+      id: 'p1',
+      name: 'Test',
+      updatedAt: '',
+      settings: { wastePercent: 10, concreteMix: '1:2:3' },
+      walls: [baseWall],
+      columns: [],
+      beams: [],
+      slabs: [{ id: 's1', alias: 'Losa', widthCm: 400, lengthCm: 500, thicknessCm: 10 }],
+      purchases: [
+        { id: 't1', date: '2026-12-03', note: 'Cuota 1', items: [{ materialKey: 'brick_hueco_12', quantity: 100 }] },
+        { id: 't2', date: '2026-12-04', note: 'Cuota 2', items: [{ materialKey: 'brick_hueco_12', quantity: 32 }] },
+      ],
+      prices: {},
+    };
+
+    const summary = calculateProjectSummary(project);
+    const brickItem = summary.consolidated.find((m) => m.key === 'brick_hueco_12');
+    expect(brickItem?.neededPurchaseQty).toBe(132);
+
+    const bought = getPurchasedByMaterial(project);
+    expect(bought['brick_hueco_12']).toBe(132);
+  });
+});
