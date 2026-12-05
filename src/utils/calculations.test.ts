@@ -74,14 +74,14 @@ describe('Cálculo de paredes, aberturas, ladrillos y mortero', () => {
     const withoutPlaster = calculateWall({ ...wallWithPlaster, plaster: { ...wallWithPlaster.plaster, mode: 'none' } }, 0);
     const withPlaster = calculateWall(wallWithPlaster, 0);
 
-    // Cemento extra por revoques en 1 m²: 3.0 + 0.5 + 4.5 + 3.0 + 1.0 = 12.0 kg
-    expect(withPlaster.cementKg - withoutPlaster.cementKg).toBeCloseTo(12.0, 4);
-    // Cal hidráulica extra: 4.7 + 3.6 = 8.3 kg
-    expect(withPlaster.hydraulicLimeKg - withoutPlaster.hydraulicLimeKg).toBeCloseTo(8.3, 4);
-    // Cal aérea: 1.7 + 1.2 = 2.9 kg
-    expect(withPlaster.aerialLimeKg).toBeCloseTo(2.9, 4);
-    // Aditivo aislante: 0.30 L
-    expect(withPlaster.waterprooferLiters).toBeCloseTo(0.3, 4);
+    // Cemento extra por revoques en 1 m²: 2.4 + 0.4 + 2.6 + 2.4 + 0.8 = 8.6 kg
+    expect(withPlaster.cementKg - withoutPlaster.cementKg).toBeCloseTo(8.6, 4);
+    // Cal hidráulica extra: 4.3 + 3.6 = 7.9 kg
+    expect(withPlaster.hydraulicLimeKg - withoutPlaster.hydraulicLimeKg).toBeCloseTo(7.9, 4);
+    // Cal aérea: 1.7 + 1.5 = 3.2 kg
+    expect(withPlaster.aerialLimeKg).toBeCloseTo(3.2, 4);
+    // Aditivo aislante: 0.15 L
+    expect(withPlaster.waterprooferLiters).toBeCloseTo(0.15, 4);
   });
 });
 
@@ -105,9 +105,9 @@ describe('Cálculo de columnas, vigas y losas en cm', () => {
     );
     // 4 * 0.20 * 0.20 * 3.00 = 0.48 m³
     expect(res.volumeM3).toBeCloseTo(0.48, 4);
-    expect(res.cementKg).toBeCloseTo(0.48 * 340, 4);
-    expect(res.coarseSandM3).toBeCloseTo(0.48 * 0.5, 4);
-    expect(res.stoneM3).toBeCloseTo(0.48 * 0.75, 4);
+    expect(res.cementKg).toBeCloseTo(0.48 * 368, 4);
+    expect(res.coarseSandM3).toBeCloseTo(0.48 * 0.53, 4);
+    expect(res.stoneM3).toBeCloseTo(0.48 * 0.79, 4);
     // 4 cols * 4 hierros * 3 m = 48 m
     expect(res.rebarMetersByDiameter[12]).toBeCloseTo(48, 4);
     // Estribos: floor(300/20)+1 = 16 por col -> 64 estribos. Perímetro (2*(15+15)+10)/100 = 0.70 m -> 44.8 m
@@ -133,7 +133,7 @@ describe('Cálculo de columnas, vigas y losas en cm', () => {
     );
     // 2 * 0.20 * 0.30 * 5.00 = 0.60 m³
     expect(beamRes.volumeM3).toBeCloseTo(0.6, 4);
-    expect(beamRes.cementKg).toBeCloseTo(180, 4);
+    expect(beamRes.cementKg).toBeCloseTo(0.6 * 310, 4);
 
     const slabRes = calculateSlab(
       { id: 's1', alias: 'Losa', widthCm: 400, lengthCm: 500, thicknessCm: 10 },

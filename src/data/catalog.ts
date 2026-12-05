@@ -101,16 +101,16 @@ export const CONCRETE_MIXES: Record<
 > = {
   '1:2:3': {
     label: '1:2:3 Estructural (~H21)',
-    cementKgPerM3: 340,
-    sandM3PerM3: 0.5,
-    stoneM3PerM3: 0.75,
+    cementKgPerM3: 368,
+    sandM3PerM3: 0.53,
+    stoneM3PerM3: 0.79,
     bucketsDesc: '1 balde cemento + 2 arena + 3 piedra partida',
   },
   '1:3:3': {
     label: '1:3:3 Estándar',
-    cementKgPerM3: 300,
-    sandM3PerM3: 0.58,
-    stoneM3PerM3: 0.78,
+    cementKgPerM3: 310,
+    sandM3PerM3: 0.66,
+    stoneM3PerM3: 0.66,
     bucketsDesc: '1 balde cemento + 3 arena + 3 piedra partida',
   },
 };
@@ -137,28 +137,28 @@ export const MORTAR_PER_M3 = {
 // Consumos de revoque por m² (sin desperdicio; el desperdicio se aplica al total)
 export const PLASTER_PER_M2 = {
   interiorGrueso: {
-    cementKg: 3.0,
-    hydraulicLimeKg: 4.7,
-    coarseSandM3: 0.023,
+    cementKg: 2.4,
+    hydraulicLimeKg: 4.3,
+    coarseSandM3: 0.02,
   },
   interiorFino: {
-    cementKg: 0.5,
+    cementKg: 0.4,
     aerialLimeKg: 1.7,
     fineSandM3: 0.006,
   },
   exteriorCapaAisladora: {
-    cementKg: 4.5,
-    coarseSandM3: 0.007,
-    waterprooferLiters: 0.3,
+    cementKg: 2.6,
+    coarseSandM3: 0.006,
+    waterprooferLiters: 0.15,
   },
   exteriorGrueso: {
-    cementKg: 3.0,
+    cementKg: 2.4,
     hydraulicLimeKg: 3.6,
-    coarseSandM3: 0.023,
+    coarseSandM3: 0.02,
   },
   exteriorFino: {
-    cementKg: 1.0,
-    aerialLimeKg: 1.2,
-    fineSandM3: 0.0065,
+    cementKg: 0.8,
+    aerialLimeKg: 1.5,
+    fineSandM3: 0.006,
   },
 };
