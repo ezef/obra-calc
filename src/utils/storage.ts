@@ -1,4 +1,5 @@
-import { AppState, Project } from '../types/obra';
+import { AppState, BeamItem, ColumnItem, Project } from '../types/obra';
+import { getElementRebars } from './calculations';
 
 const STORAGE_KEY = 'obracalc_proyectos_v1';
 
@@ -42,8 +43,7 @@ export function createDefaultProject(name = 'Obra Principal'): Project {
         widthCm: 20,
         depthCm: 20,
         heightCm: 300,
-        rebarCount: 4,
-        rebarDiameter: 12,
+        rebars: [{ id: crypto.randomUUID(), count: 4, diameter: 12 }],
         stirrupsEnabled: true,
         stirrupSpacingCm: 18,
       },
@@ -61,7 +61,10 @@ export function loadAppState(): AppState {
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
-        return parsed;
+        return {
+          activeProjectId: parsed.activeProjectId,
+          projects: parsed.projects.map(normalizeProject),
+        };
       }
     }
   } catch {
@@ -82,6 +85,40 @@ export function saveAppState(state: AppState): void {
   }
 }
 
+function normalizeColumns(columns: Partial<ColumnItem>[]): ColumnItem[] {
+  return columns.map((c) => ({
+    id: typeof c.id === 'string' && c.id ? c.id : crypto.randomUUID(),
+    alias: typeof c.alias === 'string' ? c.alias : '',
+    quantity: typeof c.quantity === 'number' ? c.quantity : 1,
+    widthCm: typeof c.widthCm === 'number' ? c.widthCm : 20,
+    depthCm: typeof c.depthCm === 'number' ? c.depthCm : 20,
+    heightCm: typeof c.heightCm === 'number' ? c.heightCm : 300,
+    rebars: getElementRebars(c).map((g) => ({
+      ...g,
+      id: g.id && g.id !== 'legacy-rebar' ? g.id : crypto.randomUUID(),
+    })),
+    stirrupsEnabled: Boolean(c.stirrupsEnabled),
+    stirrupSpacingCm: typeof c.stirrupSpacingCm === 'number' ? c.stirrupSpacingCm : 18,
+  }));
+}
+
+function normalizeBeams(beams: Partial<BeamItem>[]): BeamItem[] {
+  return beams.map((b) => ({
+    id: typeof b.id === 'string' && b.id ? b.id : crypto.randomUUID(),
+    alias: typeof b.alias === 'string' ? b.alias : '',
+    quantity: typeof b.quantity === 'number' ? b.quantity : 1,
+    widthCm: typeof b.widthCm === 'number' ? b.widthCm : 20,
+    heightCm: typeof b.heightCm === 'number' ? b.heightCm : 30,
+    lengthCm: typeof b.lengthCm === 'number' ? b.lengthCm : 400,
+    rebars: getElementRebars(b).map((g) => ({
+      ...g,
+      id: g.id && g.id !== 'legacy-rebar' ? g.id : crypto.randomUUID(),
+    })),
+    stirrupsEnabled: Boolean(b.stirrupsEnabled),
+    stirrupSpacingCm: typeof b.stirrupSpacingCm === 'number' ? b.stirrupSpacingCm : 20,
+  }));
+}
+
 function normalizeProject(raw: Partial<Project>): Project {
   if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.walls)) {
     throw new Error('Proyecto inválido en el respaldo JSON');
@@ -96,8 +133,8 @@ function normalizeProject(raw: Partial<Project>): Project {
       concreteMix: raw.settings?.concreteMix === '1:3:3' ? '1:3:3' : '1:2:3',
     },
     walls: raw.walls,
-    columns: Array.isArray(raw.columns) ? raw.columns : [],
-    beams: Array.isArray(raw.beams) ? raw.beams : [],
+    columns: Array.isArray(raw.columns) ? normalizeColumns(raw.columns) : [],
+    beams: Array.isArray(raw.beams) ? normalizeBeams(raw.beams) : [],
     slabs: Array.isArray(raw.slabs) ? raw.slabs : [],
     purchases: Array.isArray(raw.purchases) ? raw.purchases : [],
     prices: raw.prices && typeof raw.prices === 'object' ? raw.prices : {},

@@ -30,7 +30,7 @@ export function ShoppingTab({
 
   for (const m of materials) {
     const bought = purchasedTotals[m.key] ?? 0;
-    const remaining = Math.max(0, m.neededPurchaseQty - bought);
+    const remaining = Math.max(0, Math.round((m.neededPurchaseQty - bought) * 100) / 100);
     if (remaining === 0) completedCount++;
     totalNeededSum += m.neededPurchaseQty;
     totalBoughtClamped += Math.min(m.neededPurchaseQty, bought);
@@ -53,6 +53,7 @@ export function ShoppingTab({
     'Ladrillos',
     'Cemento, Cal y Aditivos',
     'Áridos',
+    'Hormigón elaborado',
     'Hierros',
   ];
 
@@ -135,7 +136,7 @@ export function ShoppingTab({
                   <FragmentGroup key={cat} category={cat}>
                     {catItems.map((m) => {
                       const bought = purchasedTotals[m.key] ?? 0;
-                      const remaining = Math.max(0, m.neededPurchaseQty - bought);
+                      const remaining = Math.max(0, Math.round((m.neededPurchaseQty - bought) * 100) / 100);
                       const isDone = remaining === 0;
                       return (
                         <tr key={m.key} className="border-b border-[var(--border)] last:border-b-0">

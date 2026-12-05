@@ -7,8 +7,14 @@ import {
   REBAR_BAR_METERS,
   REBAR_DIAMETERS,
 } from '../data/catalog';
-import { BeamItem, ColumnItem, Project, RebarDiameter, SlabItem } from '../types/obra';
-import { calculateBeam, calculateColumn, calculateSlab, ProjectSummary } from '../utils/calculations';
+import { BeamItem, ColumnItem, ConcreteSource, Project, RebarDiameter, RebarGroup, SlabItem } from '../types/obra';
+import {
+  calculateBeam,
+  calculateColumn,
+  calculateSlab,
+  getElementRebars,
+  ProjectSummary,
+} from '../utils/calculations';
 import { formatNumber } from '../utils/formatters';
 
 interface StructuresTabProps {
@@ -48,8 +54,7 @@ export function StructuresTab({
       widthCm: 20,
       depthCm: 20,
       heightCm: 300,
-      rebarCount: 4,
-      rebarDiameter: 12,
+      rebars: [{ id: crypto.randomUUID(), count: 4, diameter: 12 }],
       stirrupsEnabled: true,
       stirrupSpacingCm: 18,
     };
@@ -65,8 +70,7 @@ export function StructuresTab({
       widthCm: 20,
       heightCm: 30,
       lengthCm: 400,
-      rebarCount: 4,
-      rebarDiameter: 10,
+      rebars: [{ id: crypto.randomUUID(), count: 4, diameter: 10 }],
       stirrupsEnabled: true,
       stirrupSpacingCm: 20,
     };
@@ -163,11 +167,20 @@ export function StructuresTab({
                   </strong>
                   {!isExpanded && (
                     <span className="num text-[13px] text-[var(--text-muted)]">
-                      {col.widthCm} × {col.depthCm} × {col.heightCm} cm · {col.rebarCount} Ø {col.rebarDiameter} mm
+                      {col.widthCm} × {col.depthCm} × {col.heightCm} cm
+                      {getElementRebars(col).length > 0 &&
+                        ` · ${getElementRebars(col)
+                          .map((r) => `${r.count} Ø${r.diameter}`)
+                          .join(' + ')}`}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
+                  {(col.concreteSource ?? 'onsite') === 'truck' && (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      Camión
+                    </span>
+                  )}
                   <span className="num rounded-full bg-[var(--blue-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--blue)]">
                     {formatNumber(res.volumeM3)} m³
                   </span>
@@ -185,18 +198,24 @@ export function StructuresTab({
 
               {isExpanded && (
                 <div className="border-t border-[var(--border)] px-4.5 pb-5">
-                  <div className="mt-4 flex items-center justify-between">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Medidas en centímetros
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onChangeColumns(project.columns.filter((c) => c.id !== col.id))}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Eliminar
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <ConcreteSourceSelector
+                        value={col.concreteSource ?? 'onsite'}
+                        onChange={(concreteSource) => updateCol({ concreteSource })}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onChangeColumns(project.columns.filter((c) => c.id !== col.id))}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Eliminar
+                      </button>
+                    </div>
                   </div>
 
                   <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -215,52 +234,15 @@ export function StructuresTab({
                     <NumUnitField label="Altura" unit="cm" value={col.heightCm} onChange={(v) => updateCol({ heightCm: v })} />
                   </div>
 
-                  <div className="mt-4">
-                    <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      Armadura de hierro
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                      <NumUnitField
-                        label="Hierros / columna"
-                        unit="u."
-                        value={col.rebarCount}
-                        onChange={(v) => updateCol({ rebarCount: v })}
-                      />
-                      <div>
-                        <label className="mb-1 block text-xs font-semibold text-[var(--text-muted)]">Diámetro</label>
-                        <select
-                          value={col.rebarDiameter}
-                          onChange={(e) => updateCol({ rebarDiameter: Number(e.target.value) as RebarDiameter })}
-                          className="h-9 w-full rounded-lg border border-[var(--border-input)] bg-white px-2.5 text-sm outline-none"
-                        >
-                          {REBAR_DIAMETERS.map((d) => (
-                            <option key={d} value={d}>
-                              Ø {d} mm
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="flex items-end pb-1.5">
-                        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
-                          <input
-                            type="checkbox"
-                            checked={col.stirrupsEnabled}
-                            onChange={(e) => updateCol({ stirrupsEnabled: e.target.checked })}
-                            className="h-4 w-4 accent-[var(--blue)]"
-                          />
-                          Estribos Ø 6
-                        </label>
-                      </div>
-                      {col.stirrupsEnabled && (
-                        <NumUnitField
-                          label="Separación estribos"
-                          unit="cm"
-                          value={col.stirrupSpacingCm}
-                          onChange={(v) => updateCol({ stirrupSpacingCm: v })}
-                        />
-                      )}
-                    </div>
-                  </div>
+                  <RebarSection
+                    title="Armadura de hierro"
+                    rebars={getElementRebars(col)}
+                    stirrupsEnabled={col.stirrupsEnabled}
+                    stirrupSpacingCm={col.stirrupSpacingCm}
+                    onChangeRebars={(rebars) => updateCol({ rebars })}
+                    onChangeStirrupsEnabled={(stirrupsEnabled) => updateCol({ stirrupsEnabled })}
+                    onChangeStirrupSpacing={(stirrupSpacingCm) => updateCol({ stirrupSpacingCm })}
+                  />
                 </div>
               )}
             </article>
@@ -296,10 +278,19 @@ export function StructuresTab({
                   {!isExpanded && (
                     <span className="num text-[13px] text-[var(--text-muted)]">
                       {beam.widthCm} × {beam.heightCm} × {beam.lengthCm} cm
+                      {getElementRebars(beam).length > 0 &&
+                        ` · ${getElementRebars(beam)
+                          .map((r) => `${r.count} Ø${r.diameter}`)
+                          .join(' + ')}`}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
+                  {(beam.concreteSource ?? 'onsite') === 'truck' && (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      Camión
+                    </span>
+                  )}
                   <span className="num rounded-full bg-[var(--blue-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--blue)]">
                     {formatNumber(res.volumeM3)} m³
                   </span>
@@ -317,18 +308,24 @@ export function StructuresTab({
 
               {isExpanded && (
                 <div className="border-t border-[var(--border)] px-4.5 pb-5">
-                  <div className="mt-4 flex items-center justify-between">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Medidas en centímetros
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onChangeBeams(project.beams.filter((b) => b.id !== beam.id))}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Eliminar
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <ConcreteSourceSelector
+                        value={beam.concreteSource ?? 'onsite'}
+                        onChange={(concreteSource) => updateBeam({ concreteSource })}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onChangeBeams(project.beams.filter((b) => b.id !== beam.id))}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Eliminar
+                      </button>
+                    </div>
                   </div>
 
                   <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -347,52 +344,15 @@ export function StructuresTab({
                     <NumUnitField label="Largo / Prof." unit="cm" value={beam.lengthCm} onChange={(v) => updateBeam({ lengthCm: v })} />
                   </div>
 
-                  <div className="mt-4">
-                    <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      Armadura (opcional)
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                      <NumUnitField
-                        label="Hierros / viga"
-                        unit="u."
-                        value={beam.rebarCount}
-                        onChange={(v) => updateBeam({ rebarCount: v })}
-                      />
-                      <div>
-                        <label className="mb-1 block text-xs font-semibold text-[var(--text-muted)]">Diámetro</label>
-                        <select
-                          value={beam.rebarDiameter}
-                          onChange={(e) => updateBeam({ rebarDiameter: Number(e.target.value) as RebarDiameter })}
-                          className="h-9 w-full rounded-lg border border-[var(--border-input)] bg-white px-2.5 text-sm outline-none"
-                        >
-                          {REBAR_DIAMETERS.map((d) => (
-                            <option key={d} value={d}>
-                              Ø {d} mm
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="flex items-end pb-1.5">
-                        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
-                          <input
-                            type="checkbox"
-                            checked={beam.stirrupsEnabled}
-                            onChange={(e) => updateBeam({ stirrupsEnabled: e.target.checked })}
-                            className="h-4 w-4 accent-[var(--blue)]"
-                          />
-                          Estribos Ø 6
-                        </label>
-                      </div>
-                      {beam.stirrupsEnabled && (
-                        <NumUnitField
-                          label="Separación estribos"
-                          unit="cm"
-                          value={beam.stirrupSpacingCm}
-                          onChange={(v) => updateBeam({ stirrupSpacingCm: v })}
-                        />
-                      )}
-                    </div>
-                  </div>
+                  <RebarSection
+                    title="Armadura de hierro (opcional)"
+                    rebars={getElementRebars(beam)}
+                    stirrupsEnabled={beam.stirrupsEnabled}
+                    stirrupSpacingCm={beam.stirrupSpacingCm}
+                    onChangeRebars={(rebars) => updateBeam({ rebars })}
+                    onChangeStirrupsEnabled={(stirrupsEnabled) => updateBeam({ stirrupsEnabled })}
+                    onChangeStirrupSpacing={(stirrupSpacingCm) => updateBeam({ stirrupSpacingCm })}
+                  />
                 </div>
               )}
             </article>
@@ -430,6 +390,11 @@ export function StructuresTab({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
+                  {(slab.concreteSource ?? 'onsite') === 'truck' && (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      Camión
+                    </span>
+                  )}
                   <span className="num rounded-full bg-[var(--blue-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--blue)]">
                     {formatNumber(res.volumeM3)} m³
                   </span>
@@ -447,18 +412,24 @@ export function StructuresTab({
 
               {isExpanded && (
                 <div className="border-t border-[var(--border)] px-4.5 pb-5">
-                  <div className="mt-4 flex items-center justify-between">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Medidas en centímetros
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onChangeSlabs(project.slabs.filter((s) => s.id !== slab.id))}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Eliminar
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <ConcreteSourceSelector
+                        value={slab.concreteSource ?? 'onsite'}
+                        onChange={(concreteSource) => updateSlab({ concreteSource })}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onChangeSlabs(project.slabs.filter((s) => s.id !== slab.id))}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Eliminar
+                      </button>
+                    </div>
                   </div>
 
                   <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-4">
@@ -490,48 +461,68 @@ export function StructuresTab({
         </p>
 
         <div className="num mb-4 flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-[var(--border)] pb-2">
-            <div>
-              <div className="text-[13px] font-medium">Cemento Portland</div>
-              <div className="text-[11px] text-[var(--text-muted)]">
-                {Math.round(sSum.cementKg)} kg totales
+          {sSum.onsiteConcreteM3 > 0 && (
+            <>
+              <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-[var(--border)] pb-2">
+                <div>
+                  <div className="text-[13px] font-medium">Cemento Portland</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    {Math.round(sSum.cementKg)} kg · en obra ({formatNumber(sSum.onsiteConcreteM3)} m³)
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[15px] font-bold">{cementBags} bolsas</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">25 kg c/u</div>
+                </div>
               </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[15px] font-bold">{cementBags} bolsas</div>
-              <div className="text-[11px] text-[var(--text-muted)]">25 kg c/u</div>
-            </div>
-          </div>
 
-          <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-[var(--border)] pb-2">
-            <div>
-              <div className="text-[13px] font-medium">Arena gruesa</div>
-              <div className="text-[11px] text-[var(--text-muted)]">
-                {formatNumber(sSum.coarseSandM3)} m³
+              <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-[var(--border)] pb-2">
+                <div>
+                  <div className="text-[13px] font-medium">Arena gruesa</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    {formatNumber(sSum.coarseSandM3)} m³
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[15px] font-bold">
+                    {sandBags} {sandBags === 1 ? 'bolsón' : 'bolsones'}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">1 m³ c/u</div>
+                </div>
               </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[15px] font-bold">
-                {sandBags} {sandBags === 1 ? 'bolsón' : 'bolsones'}
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)]">1 m³ c/u</div>
-            </div>
-          </div>
 
-          <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-[var(--border)] pb-2">
-            <div>
-              <div className="text-[13px] font-medium">Piedra partida</div>
-              <div className="text-[11px] text-[var(--text-muted)]">
-                {formatNumber(sSum.stoneM3)} m³
+              <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-[var(--border)] pb-2">
+                <div>
+                  <div className="text-[13px] font-medium">Piedra partida</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    {formatNumber(sSum.stoneM3)} m³
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[15px] font-bold">
+                    {stoneBags} {stoneBags === 1 ? 'bolsón' : 'bolsones'}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">1 m³ c/u</div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {sSum.truckConcreteM3 > 0 && (
+            <div className="flex items-baseline justify-between gap-2 border-b border-dashed border-[var(--border)] pb-2">
+              <div>
+                <div className="text-[13px] font-semibold text-[var(--blue)]">
+                  Hormigón elaborado
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)]">Pedido a camión hormigonero</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[15px] font-bold text-[var(--blue)]">
+                  {formatNumber(sSum.truckConcreteM3)} m³
+                </div>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-[15px] font-bold">
-                {stoneBags} {stoneBags === 1 ? 'bolsón' : 'bolsones'}
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)]">1 m³ c/u</div>
-            </div>
-          </div>
+          )}
 
           {rebarEntries.map(([diam, meters]) => {
             const bars = Math.ceil(meters / REBAR_BAR_METERS);
@@ -567,6 +558,41 @@ export function StructuresTab({
   );
 }
 
+function ConcreteSourceSelector({
+  value,
+  onChange,
+}: {
+  value: ConcreteSource;
+  onChange: (source: ConcreteSource) => void;
+}) {
+  return (
+    <div className="inline-flex rounded-lg bg-[var(--surface-soft)] p-0.5">
+      <button
+        type="button"
+        onClick={() => onChange('onsite')}
+        className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all ${
+          value === 'onsite'
+            ? 'bg-white text-[var(--text)] shadow-sm'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+        }`}
+      >
+        En obra
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange('truck')}
+        className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all ${
+          value === 'truck'
+            ? 'bg-white text-[var(--blue)] shadow-sm'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+        }`}
+      >
+        Camión hormigonero
+      </button>
+    </div>
+  );
+}
+
 function NumUnitField({
   label,
   unit,
@@ -592,6 +618,143 @@ function NumUnitField({
         <span className="grid h-full place-items-center border-l border-[var(--border)] bg-[var(--surface-soft)] px-2 text-xs font-semibold text-[var(--text-muted)]">
           {unit}
         </span>
+      </div>
+    </div>
+  );
+}
+
+function RebarSection({
+  title,
+  rebars,
+  stirrupsEnabled,
+  stirrupSpacingCm,
+  onChangeRebars,
+  onChangeStirrupsEnabled,
+  onChangeStirrupSpacing,
+}: {
+  title: string;
+  rebars: RebarGroup[];
+  stirrupsEnabled: boolean;
+  stirrupSpacingCm: number;
+  onChangeRebars: (next: RebarGroup[]) => void;
+  onChangeStirrupsEnabled: (enabled: boolean) => void;
+  onChangeStirrupSpacing: (cm: number) => void;
+}) {
+  const addRebarRow = () => {
+    onChangeRebars([
+      ...rebars,
+      { id: crypto.randomUUID(), count: 2, diameter: 8 },
+    ]);
+  };
+
+  return (
+    <div className="mt-4">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          {title}
+        </span>
+        <button
+          type="button"
+          onClick={addRebarRow}
+          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[var(--border-input)] bg-white px-2.5 text-xs font-semibold hover:bg-[var(--surface-soft)]"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Agregar hierro
+        </button>
+      </div>
+
+      <div className="mb-3 flex flex-col gap-2">
+        {rebars.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--text-muted)]">
+            Sin hierros longitudinales cargados.
+          </div>
+        ) : (
+          rebars.map((group) => (
+            <div
+              key={group.id}
+              className="grid grid-cols-[1fr_1fr_auto] items-center gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2 sm:grid-cols-[150px_170px_auto]"
+            >
+              <div className="flex h-8 items-center overflow-hidden rounded-md border border-[var(--border-input)] bg-white">
+                <input
+                  type="number"
+                  min={0}
+                  value={group.count || ''}
+                  onChange={(e) =>
+                    onChangeRebars(
+                      rebars.map((r) =>
+                        r.id === group.id
+                          ? { ...r, count: Math.max(0, Number(e.target.value) || 0) }
+                          : r
+                      )
+                    )
+                  }
+                  className="num h-full min-w-0 flex-1 px-2.5 text-sm font-medium outline-none"
+                />
+                <span className="grid h-full place-items-center border-l border-[var(--border)] bg-[var(--surface-soft)] px-2 text-xs font-semibold text-[var(--text-muted)]">
+                  u.
+                </span>
+              </div>
+
+              <select
+                value={group.diameter}
+                onChange={(e) =>
+                  onChangeRebars(
+                    rebars.map((r) =>
+                      r.id === group.id
+                        ? { ...r, diameter: Number(e.target.value) as RebarDiameter }
+                        : r
+                    )
+                  )
+                }
+                className="h-8 w-full rounded-md border border-[var(--border-input)] bg-white px-2.5 text-sm outline-none"
+              >
+                {REBAR_DIAMETERS.map((d) => (
+                  <option key={d} value={d}>
+                    Ø {d} mm
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => onChangeRebars(rebars.filter((r) => r.id !== group.id))}
+                title="Quitar diámetro"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+          <input
+            type="checkbox"
+            checked={stirrupsEnabled}
+            onChange={(e) => onChangeStirrupsEnabled(e.target.checked)}
+            className="h-4 w-4 accent-[var(--blue)]"
+          />
+          Estribos Ø 6
+        </label>
+        {stirrupsEnabled && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">cada</span>
+            <div className="flex h-8 w-28 items-center overflow-hidden rounded-lg border border-[var(--border-input)] bg-white">
+              <input
+                type="number"
+                min={1}
+                value={stirrupSpacingCm || ''}
+                onChange={(e) => onChangeStirrupSpacing(Math.max(0, Number(e.target.value) || 0))}
+                className="num h-full min-w-0 flex-1 px-2 text-sm font-medium outline-none"
+              />
+              <span className="grid h-full place-items-center border-l border-[var(--border)] bg-[var(--surface-soft)] px-2 text-xs font-semibold text-[var(--text-muted)]">
+                cm
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

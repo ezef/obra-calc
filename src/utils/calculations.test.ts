@@ -143,6 +143,32 @@ describe('Cálculo de columnas, vigas y losas en cm', () => {
     // Base: 4 * 5 * 0.10 = 2.00 m³ -> +10% = 2.20 m³
     expect(slabRes.volumeM3).toBeCloseTo(2.2, 4);
   });
+
+  it('calcula viga con múltiples diámetros (2 Ø 8 + 2 Ø 10) y estribos cada 15 cm', () => {
+    const res = calculateBeam(
+      {
+        id: 'b2',
+        alias: 'Viga mixta',
+        quantity: 1,
+        widthCm: 20,
+        heightCm: 30,
+        lengthCm: 300,
+        rebars: [
+          { id: 'r1', count: 2, diameter: 8 },
+          { id: 'r2', count: 2, diameter: 10 },
+        ],
+        stirrupsEnabled: true,
+        stirrupSpacingCm: 15,
+      },
+      '1:2:3',
+      0
+    );
+    // 2 hierros * 3 m = 6 m de Ø 8; 2 hierros * 3 m = 6 m de Ø 10
+    expect(res.rebarMetersByDiameter[8]).toBeCloseTo(6, 4);
+    expect(res.rebarMetersByDiameter[10]).toBeCloseTo(6, 4);
+    // Estribos: floor(300/15)+1 = 21. Perímetro (2*(15+25)+10)/100 = 0.90 m -> 21 * 0.90 = 18.9 m
+    expect(res.rebarMetersByDiameter[6]).toBeCloseTo(18.9, 4);
+  });
 });
 
 describe('Consolidado de proyecto y compras acumulativas en cuotas', () => {
@@ -169,5 +195,53 @@ describe('Consolidado de proyecto y compras acumulativas en cuotas', () => {
 
     const bought = getPurchasedByMaterial(project);
     expect(bought['brick_hueco_12']).toBe(132);
+  });
+
+  it('separa hormigón en obra de camión hormigonero en el resumen y lista de compras', () => {
+    const project: Project = {
+      id: 'p2',
+      name: 'Mixto',
+      updatedAt: '',
+      settings: { wastePercent: 0, concreteMix: '1:2:3' },
+      walls: [],
+      columns: [
+        {
+          id: 'c1',
+          alias: 'Columna en obra',
+          quantity: 1,
+          widthCm: 20,
+          depthCm: 20,
+          heightCm: 250, // 0.10 m³
+          rebars: [{ id: 'r1', count: 4, diameter: 12 }],
+          stirrupsEnabled: false,
+          stirrupSpacingCm: 20,
+          concreteSource: 'onsite',
+        },
+      ],
+      beams: [],
+      slabs: [
+        {
+          id: 's1',
+          alias: 'Losa con camión',
+          widthCm: 400,
+          lengthCm: 500,
+          thicknessCm: 10, // 2.00 m³
+          concreteSource: 'truck',
+        },
+      ],
+      purchases: [],
+      prices: {},
+    };
+
+    const summary = calculateProjectSummary(project);
+    expect(summary.structures.onsiteConcreteM3).toBeCloseTo(0.1, 4);
+    expect(summary.structures.truckConcreteM3).toBeCloseTo(2.0, 4);
+    expect(summary.structures.cementKg).toBeCloseTo(36.8, 4); // solo de la columna en obra
+
+    const readyMix = summary.consolidated.find((m) => m.key === 'ready_mix_m3');
+    expect(readyMix?.neededPurchaseQty).toBe(2);
+    expect(readyMix?.unitLabel).toBe('m³');
+    // Los hierros de la columna siguen estando
+    expect(summary.consolidated.find((m) => m.key === 'rebar_12mm')?.neededPurchaseQty).toBe(1);
   });
 });

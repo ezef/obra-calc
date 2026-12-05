@@ -16,6 +16,7 @@ import {
   ConsolidatedMaterial,
   Project,
   RebarDiameter,
+  RebarGroup,
   SlabItem,
   WallItem,
 } from '../types/obra';
@@ -151,6 +152,27 @@ export function calculateWall(wall: WallItem, wastePercent: number): WallCalcula
   };
 }
 
+export function getElementRebars(item: {
+  rebars?: RebarGroup[];
+  rebarCount?: number;
+  rebarDiameter?: RebarDiameter;
+}): RebarGroup[] {
+  if (Array.isArray(item.rebars)) {
+    return item.rebars;
+  }
+  const legacyCount = item.rebarCount ?? 0;
+  if (legacyCount > 0) {
+    return [
+      {
+        id: 'legacy-rebar',
+        count: legacyCount,
+        diameter: item.rebarDiameter ?? 10,
+      },
+    ];
+  }
+  return [];
+}
+
 function addRebarMeters(
   map: Partial<Record<RebarDiameter, number>>,
   diameter: RebarDiameter,
@@ -174,9 +196,11 @@ export function calculateColumn(
   const mix = CONCRETE_MIXES[mixId];
   const rebarMetersByDiameter: Partial<Record<RebarDiameter, number>> = {};
 
-  const longitudinalMeters =
-    qty * Math.max(0, col.rebarCount) * (Math.max(0, col.heightCm) / 100) * wasteFactor;
-  addRebarMeters(rebarMetersByDiameter, col.rebarDiameter, longitudinalMeters);
+  for (const group of getElementRebars(col)) {
+    const longitudinalMeters =
+      qty * Math.max(0, group.count) * (Math.max(0, col.heightCm) / 100) * wasteFactor;
+    addRebarMeters(rebarMetersByDiameter, group.diameter, longitudinalMeters);
+  }
 
   if (col.stirrupsEnabled && col.stirrupSpacingCm > 0 && col.heightCm > 0) {
     const stirrupCountPerCol = Math.floor(col.heightCm / col.stirrupSpacingCm) + 1;
@@ -210,9 +234,11 @@ export function calculateBeam(
   const mix = CONCRETE_MIXES[mixId];
   const rebarMetersByDiameter: Partial<Record<RebarDiameter, number>> = {};
 
-  const longitudinalMeters =
-    qty * Math.max(0, beam.rebarCount) * (Math.max(0, beam.lengthCm) / 100) * wasteFactor;
-  addRebarMeters(rebarMetersByDiameter, beam.rebarDiameter, longitudinalMeters);
+  for (const group of getElementRebars(beam)) {
+    const longitudinalMeters =
+      qty * Math.max(0, group.count) * (Math.max(0, beam.lengthCm) / 100) * wasteFactor;
+    addRebarMeters(rebarMetersByDiameter, group.diameter, longitudinalMeters);
+  }
 
   if (beam.stirrupsEnabled && beam.stirrupSpacingCm > 0 && beam.lengthCm > 0) {
     const stirrupCountPerBeam = Math.floor(beam.lengthCm / beam.stirrupSpacingCm) + 1;
@@ -268,6 +294,8 @@ export interface ProjectSummary {
   };
   structures: {
     totalConcreteM3: number;
+    onsiteConcreteM3: number;
+    truckConcreteM3: number;
     cementKg: number;
     coarseSandM3: number;
     stoneM3: number;
@@ -311,26 +339,37 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
     }
   }
 
-  let structConcreteM3 = 0;
+  let onsiteConcreteM3 = 0;
+  let truckConcreteM3 = 0;
   let structCementKg = 0;
   let structSandM3 = 0;
   let structStoneM3 = 0;
   const rebarMetersByDiameter: Partial<Record<RebarDiameter, number>> = {};
 
-  const mergeStruct = (s: StructureCalculation) => {
-    structConcreteM3 += s.volumeM3;
-    structCementKg += s.cementKg;
-    structSandM3 += s.coarseSandM3;
-    structStoneM3 += s.stoneM3;
+  const mergeStruct = (s: StructureCalculation, source: 'onsite' | 'truck' = 'onsite') => {
+    if (source === 'truck') {
+      truckConcreteM3 += s.volumeM3;
+    } else {
+      onsiteConcreteM3 += s.volumeM3;
+      structCementKg += s.cementKg;
+      structSandM3 += s.coarseSandM3;
+      structStoneM3 += s.stoneM3;
+    }
     for (const [dStr, m] of Object.entries(s.rebarMetersByDiameter)) {
       const d = Number(dStr) as RebarDiameter;
       addRebarMeters(rebarMetersByDiameter, d, m ?? 0);
     }
   };
 
-  project.columns.forEach((c) => mergeStruct(calculateColumn(c, concreteMix, wastePercent)));
-  project.beams.forEach((b) => mergeStruct(calculateBeam(b, concreteMix, wastePercent)));
-  project.slabs.forEach((s) => mergeStruct(calculateSlab(s, concreteMix, wastePercent)));
+  project.columns.forEach((c) =>
+    mergeStruct(calculateColumn(c, concreteMix, wastePercent), c.concreteSource ?? 'onsite')
+  );
+  project.beams.forEach((b) =>
+    mergeStruct(calculateBeam(b, concreteMix, wastePercent), b.concreteSource ?? 'onsite')
+  );
+  project.slabs.forEach((s) =>
+    mergeStruct(calculateSlab(s, concreteMix, wastePercent), s.concreteSource ?? 'onsite')
+  );
 
   const consolidated: ConsolidatedMaterial[] = [];
 
@@ -429,6 +468,18 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
     });
   }
 
+  if (truckConcreteM3 > 0) {
+    const roundedTruckM3 = Math.round(truckConcreteM3 * 100) / 100;
+    consolidated.push({
+      key: 'ready_mix_m3',
+      category: 'Hormigón elaborado',
+      name: 'Hormigón elaborado (camión)',
+      unitLabel: 'm³',
+      neededPurchaseQty: roundedTruckM3,
+      detail: 'Pedido a hormigonera',
+    });
+  }
+
   const sortedDiameters = Object.keys(rebarMetersByDiameter)
     .map(Number)
     .sort((a, b) => a - b) as RebarDiameter[];
@@ -460,7 +511,9 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
       waterprooferLiters: wallsWaterprooferL,
     },
     structures: {
-      totalConcreteM3: structConcreteM3,
+      totalConcreteM3: onsiteConcreteM3 + truckConcreteM3,
+      onsiteConcreteM3,
+      truckConcreteM3,
       cementKg: structCementKg,
       coarseSandM3: structSandM3,
       stoneM3: structStoneM3,

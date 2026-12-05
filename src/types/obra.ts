@@ -1,5 +1,7 @@
 export type ConcreteMixId = '1:2:3' | '1:3:3';
 
+export type ConcreteSource = 'onsite' | 'truck';
+
 export type RebarDiameter = 6 | 8 | 10 | 12 | 16 | 20;
 
 export type PlasterSideMode = 'both' | 'interior' | 'exterior' | 'none';
@@ -50,6 +52,12 @@ export interface WallItem {
   plaster: PlasterConfig;
 }
 
+export interface RebarGroup {
+  id: string;
+  count: number;
+  diameter: RebarDiameter;
+}
+
 export interface ColumnItem {
   id: string;
   alias: string;
@@ -57,10 +65,14 @@ export interface ColumnItem {
   widthCm: number;
   depthCm: number;
   heightCm: number;
-  rebarCount: number;
-  rebarDiameter: RebarDiameter;
+  rebars?: RebarGroup[];
+  /** @deprecated Campos legacy conservados para retrocompatibilidad */
+  rebarCount?: number;
+  /** @deprecated Campos legacy conservados para retrocompatibilidad */
+  rebarDiameter?: RebarDiameter;
   stirrupsEnabled: boolean;
   stirrupSpacingCm: number;
+  concreteSource?: ConcreteSource;
 }
 
 export interface BeamItem {
@@ -70,10 +82,14 @@ export interface BeamItem {
   widthCm: number;
   heightCm: number;
   lengthCm: number;
-  rebarCount: number;
-  rebarDiameter: RebarDiameter;
+  rebars?: RebarGroup[];
+  /** @deprecated Campos legacy conservados para retrocompatibilidad */
+  rebarCount?: number;
+  /** @deprecated Campos legacy conservados para retrocompatibilidad */
+  rebarDiameter?: RebarDiameter;
   stirrupsEnabled: boolean;
   stirrupSpacingCm: number;
+  concreteSource?: ConcreteSource;
 }
 
 export interface SlabItem {
@@ -82,6 +98,7 @@ export interface SlabItem {
   widthCm: number;
   lengthCm: number;
   thicknessCm: number;
+  concreteSource?: ConcreteSource;
 }
 
 export interface PurchaseTicketItem {
@@ -119,7 +136,12 @@ export interface AppState {
   projects: Project[];
 }
 
-export type MaterialCategory = 'Ladrillos' | 'Cemento, Cal y Aditivos' | 'Áridos' | 'Hierros';
+export type MaterialCategory =
+  | 'Ladrillos'
+  | 'Cemento, Cal y Aditivos'
+  | 'Áridos'
+  | 'Hormigón elaborado'
+  | 'Hierros';
 
 export interface ConsolidatedMaterial {
   key: string;

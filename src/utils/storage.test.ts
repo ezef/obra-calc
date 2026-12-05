@@ -52,4 +52,48 @@ describe('Exportación e importación de respaldos JSON', () => {
     expect(() => parseBackupJson('{"foo": "bar"}')).toThrow();
     expect(() => parseBackupJson('no es json')).toThrow();
   });
+
+  it('migra columnas y vigas legacy (rebarCount/rebarDiameter) a rebars[] sin perder datos', () => {
+    const legacyJson = JSON.stringify({
+      name: 'Obra Legacy',
+      walls: [],
+      columns: [
+        {
+          id: 'c1',
+          alias: 'Col vieja',
+          quantity: 2,
+          widthCm: 20,
+          depthCm: 20,
+          heightCm: 280,
+          rebarCount: 4,
+          rebarDiameter: 12,
+          stirrupsEnabled: true,
+          stirrupSpacingCm: 20,
+        },
+      ],
+      beams: [
+        {
+          id: 'b1',
+          alias: 'Viga vieja',
+          quantity: 1,
+          widthCm: 20,
+          heightCm: 30,
+          lengthCm: 400,
+          rebarCount: 4,
+          rebarDiameter: 10,
+          stirrupsEnabled: false,
+          stirrupSpacingCm: 20,
+        },
+      ],
+    });
+
+    const parsed = parseBackupJson(legacyJson);
+    expect(parsed.kind).toBe('single');
+    if (parsed.kind === 'single') {
+      expect(parsed.project.columns[0].rebars).toHaveLength(1);
+      expect(parsed.project.columns[0].rebars?.[0]).toMatchObject({ count: 4, diameter: 12 });
+      expect(parsed.project.beams[0].rebars).toHaveLength(1);
+      expect(parsed.project.beams[0].rebars?.[0]).toMatchObject({ count: 4, diameter: 10 });
+    }
+  });
 });
