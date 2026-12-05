@@ -81,3 +81,94 @@ export function saveAppState(state: AppState): void {
     // Ignorar error de cuota si el navegador restringe almacenamiento
   }
 }
+
+function normalizeProject(raw: Partial<Project>): Project {
+  if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.walls)) {
+    throw new Error('Proyecto inválido en el respaldo JSON');
+  }
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : crypto.randomUUID(),
+    name: raw.name,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+    settings: {
+      wastePercent:
+        typeof raw.settings?.wastePercent === 'number' ? raw.settings.wastePercent : 10,
+      concreteMix: raw.settings?.concreteMix === '1:3:3' ? '1:3:3' : '1:2:3',
+    },
+    walls: raw.walls,
+    columns: Array.isArray(raw.columns) ? raw.columns : [],
+    beams: Array.isArray(raw.beams) ? raw.beams : [],
+    slabs: Array.isArray(raw.slabs) ? raw.slabs : [],
+    purchases: Array.isArray(raw.purchases) ? raw.purchases : [],
+    prices: raw.prices && typeof raw.prices === 'object' ? raw.prices : {},
+  };
+}
+
+export function serializeFullBackup(state: AppState): string {
+  return JSON.stringify(
+    {
+      app: 'obracalc',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      activeProjectId: state.activeProjectId,
+      projects: state.projects,
+    },
+    null,
+    2
+  );
+}
+
+export function serializeProjectBackup(project: Project): string {
+  return JSON.stringify(
+    {
+      app: 'obracalc',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      project,
+    },
+    null,
+    2
+  );
+}
+
+export type ParsedBackup =
+  | { kind: 'full'; state: AppState }
+  | { kind: 'single'; project: Project };
+
+export function parseBackupJson(jsonText: string): ParsedBackup {
+  const parsed = JSON.parse(jsonText) as {
+    activeProjectId?: string;
+    projects?: Partial<Project>[];
+    project?: Partial<Project>;
+    name?: string;
+    walls?: unknown;
+  };
+
+  if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+    const projects = parsed.projects.map(normalizeProject);
+    const activeExists = projects.some((p) => p.id === parsed.activeProjectId);
+    return {
+      kind: 'full',
+      state: {
+        activeProjectId: activeExists ? parsed.activeProjectId! : projects[0].id,
+        projects,
+      },
+    };
+  }
+
+  if (parsed && parsed.project) {
+    return {
+      kind: 'single',
+      project: normalizeProject(parsed.project),
+    };
+  }
+
+  if (parsed && typeof parsed.name === 'string' && Array.isArray(parsed.walls)) {
+    return {
+      kind: 'single',
+      project: normalizeProject(parsed as Partial<Project>),
+    };
+  }
+
+  throw new Error('El archivo no es un respaldo válido de ObraCalc.');
+}

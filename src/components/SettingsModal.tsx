@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { Download, Upload, Trash2, Copy, X } from 'lucide-react';
-import { ConcreteMixId, Project } from '../types/obra';
+import { AppState, ConcreteMixId, Project } from '../types/obra';
 import { CONCRETE_MIXES } from '../data/catalog';
+import { parseBackupJson } from '../utils/storage';
 
 interface SettingsModalProps {
   open: boolean;
@@ -12,8 +13,10 @@ interface SettingsModalProps {
   onUpdateSettings: (wastePercent: number, concreteMix: ConcreteMixId) => void;
   onDuplicateProject: () => void;
   onDeleteProject: () => void;
-  onExportJson: () => void;
-  onImportJson: (jsonText: string) => void;
+  onExportAllJson: () => void;
+  onExportProjectJson: () => void;
+  onImportFullBackup: (state: AppState, mode: 'replace' | 'merge') => void;
+  onImportSingleProject: (project: Project) => void;
 }
 
 export function SettingsModal({
@@ -25,24 +28,35 @@ export function SettingsModal({
   onUpdateSettings,
   onDuplicateProject,
   onDeleteProject,
-  onExportJson,
-  onImportJson,
+  onExportAllJson,
+  onExportProjectJson,
+  onImportFullBackup,
+  onImportSingleProject,
 }: SettingsModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [pendingFullBackup, setPendingFullBackup] = useState<AppState | null>(null);
 
   if (!open) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        onImportJson(String(reader.result));
+        const parsed = parseBackupJson(String(reader.result));
         setImportError(null);
-        onClose();
+        if (parsed.kind === 'full') {
+          setPendingFullBackup(parsed.state);
+        } else {
+          setPendingFullBackup(null);
+          onImportSingleProject(parsed.project);
+          onClose();
+        }
       } catch {
+        setPendingFullBackup(null);
         setImportError('El archivo JSON no tiene un formato válido de ObraCalc.');
       }
     };
@@ -146,23 +160,38 @@ export function SettingsModal({
             )}
           </div>
 
-          <div className="flex gap-2 border-t border-[var(--border)] pt-3">
-            <button
-              type="button"
-              onClick={onExportJson}
-              className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-white text-xs font-semibold hover:bg-[var(--surface-soft)]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Exportar JSON
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-white text-xs font-semibold hover:bg-[var(--surface-soft)]"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              Importar JSON
-            </button>
+          <div className="border-t border-[var(--border)] pt-3">
+            <div className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
+              Respaldo completo (JSON)
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={onExportAllJson}
+                  className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-2.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Exportar todo
+                </button>
+                <button
+                  type="button"
+                  onClick={onExportProjectJson}
+                  className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-white px-2.5 text-xs font-semibold hover:bg-[var(--surface-soft)]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Solo esta obra
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-white text-xs font-semibold hover:bg-[var(--surface-soft)]"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Importar respaldo JSON
+              </button>
+            </div>
             <input
               ref={fileInputRef}
               type="file"
@@ -171,6 +200,39 @@ export function SettingsModal({
               onChange={handleFileChange}
             />
           </div>
+
+          {pendingFullBackup && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="mb-2 font-semibold">
+                El respaldo contiene {pendingFullBackup.projects.length}{' '}
+                {pendingFullBackup.projects.length === 1 ? 'obra' : 'obras'}. ¿Cómo querés importarlo?
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onImportFullBackup(pendingFullBackup, 'replace');
+                    setPendingFullBackup(null);
+                    onClose();
+                  }}
+                  className="h-7 flex-1 cursor-pointer rounded-md bg-[var(--primary)] px-2 font-semibold text-white hover:bg-[var(--primary-hover)]"
+                >
+                  Reemplazar todo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onImportFullBackup(pendingFullBackup, 'merge');
+                    setPendingFullBackup(null);
+                    onClose();
+                  }}
+                  className="h-7 flex-1 cursor-pointer rounded-md border border-amber-300 bg-white px-2 font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  Sumar a mis obras
+                </button>
+              </div>
+            </div>
+          )}
 
           {importError && <p className="text-xs font-medium text-red-600">{importError}</p>}
         </div>

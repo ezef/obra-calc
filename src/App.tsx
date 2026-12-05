@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, ConcreteMixId, Project, PurchaseTicketItem } from './types/obra';
 import { calculateProjectSummary } from './utils/calculations';
-import { createDefaultProject, loadAppState, saveAppState } from './utils/storage';
+import {
+  createDefaultProject,
+  loadAppState,
+  saveAppState,
+  serializeFullBackup,
+  serializeProjectBackup,
+} from './utils/storage';
 import { ActiveTab, Navbar } from './components/Navbar';
 import { WallsTab } from './components/WallsTab';
 import { StructuresTab } from './components/StructuresTab';
@@ -64,30 +70,53 @@ export function App() {
     });
   };
 
-  const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(activeProject, null, 2)], { type: 'application/json' });
+  const downloadJsonFile = (filename: string, content: string) => {
+    const blob = new Blob([content], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${activeProject.name.toLowerCase().replace(/\s+/g, '-')}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const handleImportJson = (jsonText: string) => {
-    const parsed = JSON.parse(jsonText) as Project;
-    if (!parsed || !parsed.name || !Array.isArray(parsed.walls)) {
-      throw new Error('Formato inválido');
+  const handleExportAllJson = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    downloadJsonFile(`obracalc-respaldo-${today}.json`, serializeFullBackup(state));
+  };
+
+  const handleExportProjectJson = () => {
+    const slug = activeProject.name.toLowerCase().replace(/\s+/g, '-') || 'obra';
+    downloadJsonFile(`${slug}.json`, serializeProjectBackup(activeProject));
+  };
+
+  const handleImportFullBackup = (importedState: AppState, mode: 'replace' | 'merge') => {
+    if (mode === 'replace') {
+      setState(importedState);
+      return;
     }
-    const imported: Project = {
-      ...parsed,
+    const existingIds = new Set(state.projects.map((p) => p.id));
+    const mergedProjects = importedState.projects.map((p) =>
+      existingIds.has(p.id)
+        ? { ...p, id: crypto.randomUUID(), name: `${p.name} (Importada)` }
+        : p
+    );
+    setState((prev) => ({
+      activeProjectId: mergedProjects[0]?.id ?? prev.activeProjectId,
+      projects: [...prev.projects, ...mergedProjects],
+    }));
+  };
+
+  const handleImportSingleProject = (imported: Project) => {
+    const withFreshId: Project = {
+      ...imported,
       id: crypto.randomUUID(),
-      name: `${parsed.name} (Importada)`,
+      name: `${imported.name} (Importada)`,
       updatedAt: new Date().toISOString(),
     };
     setState((prev) => ({
-      activeProjectId: imported.id,
-      projects: [...prev.projects, imported],
+      activeProjectId: withFreshId.id,
+      projects: [...prev.projects, withFreshId],
     }));
   };
 
@@ -175,8 +204,10 @@ export function App() {
         }
         onDuplicateProject={handleDuplicateProject}
         onDeleteProject={handleDeleteProject}
-        onExportJson={handleExportJson}
-        onImportJson={handleImportJson}
+        onExportAllJson={handleExportAllJson}
+        onExportProjectJson={handleExportProjectJson}
+        onImportFullBackup={handleImportFullBackup}
+        onImportSingleProject={handleImportSingleProject}
       />
 
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />

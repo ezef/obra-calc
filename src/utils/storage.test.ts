@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createDefaultProject,
+  parseBackupJson,
+  serializeFullBackup,
+  serializeProjectBackup,
+} from './storage';
+import { AppState } from '../types/obra';
+
+describe('Exportación e importación de respaldos JSON', () => {
+  it('exporta y reimporta un respaldo completo con todas las obras, compras y precios', () => {
+    const p1 = createDefaultProject('Quincho');
+    p1.purchases.push({
+      id: 't1',
+      date: '2026-12-05',
+      note: 'Corralón Norte',
+      items: [{ materialKey: 'brick_hueco_12', quantity: 50 }],
+    });
+    p1.prices['brick_hueco_12'] = 1000;
+
+    const p2 = createDefaultProject('Casa Lote 4');
+    const state: AppState = {
+      activeProjectId: p2.id,
+      projects: [p1, p2],
+    };
+
+    const json = serializeFullBackup(state);
+    const parsed = parseBackupJson(json);
+
+    expect(parsed.kind).toBe('full');
+    if (parsed.kind === 'full') {
+      expect(parsed.state.projects).toHaveLength(2);
+      expect(parsed.state.activeProjectId).toBe(p2.id);
+      expect(parsed.state.projects[0].purchases).toHaveLength(1);
+      expect(parsed.state.projects[0].prices['brick_hueco_12']).toBe(1000);
+    }
+  });
+
+  it('exporta y reimporta una obra individual', () => {
+    const p1 = createDefaultProject('Obra Sola');
+    const json = serializeProjectBackup(p1);
+    const parsed = parseBackupJson(json);
+
+    expect(parsed.kind).toBe('single');
+    if (parsed.kind === 'single') {
+      expect(parsed.project.name).toBe('Obra Sola');
+      expect(parsed.project.walls.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('lanza error ante JSON inválido o estructura incompatible', () => {
+    expect(() => parseBackupJson('{"foo": "bar"}')).toThrow();
+    expect(() => parseBackupJson('no es json')).toThrow();
+  });
+});
