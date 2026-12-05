@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, AlertTriangle, ChevronDown } from 'lucide-react';
 import { BIG_BAG_M3, BRICK_CATALOG, CEMENT_BAG_KG, LIME_BAG_KG } from '../data/catalog';
 import { PlasterSideMode, Project, WallItem } from '../types/obra';
 import { calculateWall, ProjectSummary } from '../utils/calculations';
@@ -134,11 +134,6 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
                   className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4.5 py-3.5"
                 >
                   <div className="flex flex-wrap items-center gap-2.5">
-                    {isExpanded && (
-                      <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--primary)]">
-                        Editando
-                      </span>
-                    )}
                     <strong className="text-[14px]">
                       {wall.alias.trim() || `Pared #${idx + 1}`}
                     </strong>
@@ -155,13 +150,16 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
                     </span>
                     <button
                       type="button"
+                      aria-label={isExpanded ? 'Contraer pared' : 'Expandir pared'}
                       onClick={(e) => {
                         e.stopPropagation();
                         setExpandedId(isExpanded ? null : wall.id);
                       }}
-                      className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text)]"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text)]"
                     >
-                      {isExpanded ? 'Contraer' : 'Editar'}
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                      />
                     </button>
                   </div>
                 </div>

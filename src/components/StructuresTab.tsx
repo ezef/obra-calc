@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, ChevronDown } from 'lucide-react';
 import {
   BIG_BAG_M3,
   CEMENT_BAG_KG,
@@ -173,9 +173,12 @@ export function StructuresTab({
                   </span>
                   <button
                     type="button"
-                    className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-soft)]"
+                    aria-label={isExpanded ? 'Contraer' : 'Expandir'}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text)]"
                   >
-                    {isExpanded ? 'Contraer' : 'Editar'}
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                    />
                   </button>
                 </div>
               </div>
@@ -302,9 +305,12 @@ export function StructuresTab({
                   </span>
                   <button
                     type="button"
-                    className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-soft)]"
+                    aria-label={isExpanded ? 'Contraer' : 'Expandir'}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text)]"
                   >
-                    {isExpanded ? 'Contraer' : 'Editar'}
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                    />
                   </button>
                 </div>
               </div>
@@ -429,9 +435,12 @@ export function StructuresTab({
                   </span>
                   <button
                     type="button"
-                    className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-soft)]"
+                    aria-label={isExpanded ? 'Contraer' : 'Expandir'}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text)]"
                   >
-                    {isExpanded ? 'Contraer' : 'Editar'}
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                    />
                   </button>
                 </div>
               </div>
