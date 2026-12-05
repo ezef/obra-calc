@@ -170,18 +170,10 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
                   <div className="border-t border-[var(--border)] px-4.5 pb-5">
                     {/* Paso 1: Medidas */}
                     <div className="mt-4">
-                      <div className="mb-2.5 flex items-center justify-between">
+                      <div className="mb-2.5">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                           1. Medidas de la pared
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => deleteWall(wall.id)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Eliminar pared
-                        </button>
                       </div>
 
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
@@ -306,32 +298,108 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
                         </div>
                       )}
 
-                      <div className="num flex flex-wrap gap-2">
-                        {wall.openings.length === 0 ? (
-                          <span className="text-xs text-[var(--text-muted)]">
-                            Sin aberturas cargadas.
-                          </span>
-                        ) : (
-                          wall.openings.map((op) => (
-                            <div
-                              key={op.id}
-                              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-[13px]"
-                            >
-                              <span>
-                                {op.alias} · <strong>{op.widthCm} × {op.heightCm} cm</strong>
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => removeOpening(wall, op.id)}
-                                title="Quitar abertura"
-                                className="cursor-pointer px-0.5 font-bold text-[var(--text-muted)] hover:text-[var(--primary)]"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ))
-                        )}
-                      </div>
+                      {wall.openings.length === 0 ? (
+                        <div className="rounded-lg border border-dashed border-[var(--border)] px-3 py-2.5 text-xs text-[var(--text-muted)]">
+                          Sin aberturas cargadas.
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
+                          <table className="w-full border-collapse text-xs">
+                            <thead>
+                              <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-left text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                                <th className="px-3 py-2">Abertura</th>
+                                <th className="w-28 px-3 py-2">Ancho</th>
+                                <th className="w-28 px-3 py-2">Alto</th>
+                                <th className="px-3 py-2 text-right">Área</th>
+                                <th className="w-10 px-2 py-2" />
+                              </tr>
+                            </thead>
+                            <tbody className="num">
+                              {wall.openings.map((op) => {
+                                const opAreaM2 = Math.max(0, (op.widthCm * op.heightCm) / 10000);
+                                return (
+                                  <tr
+                                    key={op.id}
+                                    className="border-b border-[var(--border)] last:border-b-0"
+                                  >
+                                    <td className="px-3 py-2">
+                                      <input
+                                        type="text"
+                                        value={op.alias}
+                                        onChange={(e) =>
+                                          updateWall(wall.id, {
+                                            openings: wall.openings.map((item) =>
+                                              item.id === op.id ? { ...item, alias: e.target.value } : item
+                                            ),
+                                          })
+                                        }
+                                        className="h-7 w-full rounded border border-transparent px-1.5 text-[13px] font-medium outline-none hover:border-[var(--border-input)] focus:border-[var(--primary)] focus:bg-white"
+                                      />
+                                    </td>
+                                    <td className="px-3 py-2">
+                                      <div className="flex h-7 items-center overflow-hidden rounded border border-[var(--border-input)] bg-white">
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          value={op.widthCm || ''}
+                                          onChange={(e) =>
+                                            updateWall(wall.id, {
+                                              openings: wall.openings.map((item) =>
+                                                item.id === op.id
+                                                  ? { ...item, widthCm: Math.max(0, Number(e.target.value) || 0) }
+                                                  : item
+                                              ),
+                                            })
+                                          }
+                                          className="h-full min-w-0 flex-1 px-2 text-xs font-medium outline-none"
+                                        />
+                                        <span className="grid h-full place-items-center border-l border-[var(--border)] bg-[var(--surface-soft)] px-1.5 text-[10px] font-semibold text-[var(--text-muted)]">
+                                          cm
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2">
+                                      <div className="flex h-7 items-center overflow-hidden rounded border border-[var(--border-input)] bg-white">
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          value={op.heightCm || ''}
+                                          onChange={(e) =>
+                                            updateWall(wall.id, {
+                                              openings: wall.openings.map((item) =>
+                                                item.id === op.id
+                                                  ? { ...item, heightCm: Math.max(0, Number(e.target.value) || 0) }
+                                                  : item
+                                              ),
+                                            })
+                                          }
+                                          className="h-full min-w-0 flex-1 px-2 text-xs font-medium outline-none"
+                                        />
+                                        <span className="grid h-full place-items-center border-l border-[var(--border)] bg-[var(--surface-soft)] px-1.5 text-[10px] font-semibold text-[var(--text-muted)]">
+                                          cm
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2 text-right font-semibold text-[var(--text-muted)]">
+                                      −{formatNumber(opAreaM2)} m²
+                                    </td>
+                                    <td className="px-2 py-2 text-center">
+                                      <button
+                                        type="button"
+                                        onClick={() => removeOpening(wall, op.id)}
+                                        title="Quitar abertura"
+                                        className="inline-flex cursor-pointer items-center justify-center rounded p-1 text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
 
                     {/* Paso 3: Ladrillo y Junta */}
@@ -601,6 +669,17 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
                           )}
                         </div>
                       )}
+                    </div>
+
+                    <div className="mt-5 flex justify-end border-t border-[var(--border)] pt-4">
+                      <button
+                        type="button"
+                        onClick={() => deleteWall(wall.id)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Eliminar pared
+                      </button>
                     </div>
                   </div>
                 )}
