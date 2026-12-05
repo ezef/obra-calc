@@ -13,11 +13,22 @@ interface WallsTabProps {
 }
 
 export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: WallsTabProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(project.walls[0]?.id ?? null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(project.walls[0] ? [project.walls[0].id] : [])
+  );
   const [addingOpeningFor, setAddingOpeningFor] = useState<string | null>(null);
   const [newOpAlias, setNewOpAlias] = useState('');
   const [newOpWidth, setNewOpWidth] = useState('150');
   const [newOpHeight, setNewOpHeight] = useState('120');
+
+  const toggleWallExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const addWall = () => {
     const newWall: WallItem = {
@@ -35,7 +46,7 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
       },
     };
     onChangeWalls([...project.walls, newWall]);
-    setExpandedId(newWall.id);
+    setExpandedIds((prev) => new Set(prev).add(newWall.id));
   };
 
   const updateWall = (id: string, patch: Partial<WallItem>) => {
@@ -45,9 +56,11 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
   const deleteWall = (id: string) => {
     const next = project.walls.filter((w) => w.id !== id);
     onChangeWalls(next);
-    if (expandedId === id) {
-      setExpandedId(next[0]?.id ?? null);
-    }
+    setExpandedIds((prev) => {
+      const updated = new Set(prev);
+      updated.delete(id);
+      return updated;
+    });
   };
 
   const handleAddOpening = (wall: WallItem) => {
@@ -117,7 +130,7 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
         ) : (
           project.walls.map((wall, idx) => {
             const calc = calculateWall(wall, project.settings.wastePercent);
-            const isExpanded = expandedId === wall.id;
+            const isExpanded = expandedIds.has(wall.id);
             const selectedBrick = BRICK_CATALOG.find((b) => b.id === wall.brickId);
 
             return (
@@ -130,7 +143,7 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
                 }`}
               >
                 <div
-                  onClick={() => setExpandedId(isExpanded ? null : wall.id)}
+                  onClick={() => toggleWallExpanded(wall.id)}
                   className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4.5 py-3.5"
                 >
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -153,7 +166,7 @@ export function WallsTab({ project, summary, onChangeWalls, onGoToShopping }: Wa
                       aria-label={isExpanded ? 'Contraer pared' : 'Expandir pared'}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setExpandedId(isExpanded ? null : wall.id);
+                        toggleWallExpanded(wall.id);
                       }}
                       className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text)]"
                     >

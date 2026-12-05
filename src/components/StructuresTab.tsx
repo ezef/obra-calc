@@ -34,15 +34,22 @@ export function StructuresTab({
   onChangeSlabs,
   onGoToShopping,
 }: StructuresTabProps) {
-  const [expandedKey, setExpandedKey] = useState<string | null>(
-    project.columns[0]
-      ? `col:${project.columns[0].id}`
-      : project.beams[0]
-      ? `beam:${project.beams[0].id}`
-      : project.slabs[0]
-      ? `slab:${project.slabs[0].id}`
-      : null
-  );
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    if (project.columns[0]) initial.add(`col:${project.columns[0].id}`);
+    else if (project.beams[0]) initial.add(`beam:${project.beams[0].id}`);
+    else if (project.slabs[0]) initial.add(`slab:${project.slabs[0].id}`);
+    return initial;
+  });
+
+  const toggleExpanded = (key: string) => {
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   const { wastePercent, concreteMix } = project.settings;
 
@@ -59,7 +66,7 @@ export function StructuresTab({
       stirrupSpacingCm: 18,
     };
     onChangeColumns([...project.columns, col]);
-    setExpandedKey(`col:${col.id}`);
+    setExpandedKeys((prev) => new Set(prev).add(`col:${col.id}`));
   };
 
   const addBeam = () => {
@@ -75,7 +82,7 @@ export function StructuresTab({
       stirrupSpacingCm: 20,
     };
     onChangeBeams([...project.beams, beam]);
-    setExpandedKey(`beam:${beam.id}`);
+    setExpandedKeys((prev) => new Set(prev).add(`beam:${beam.id}`));
   };
 
   const addSlab = () => {
@@ -87,7 +94,7 @@ export function StructuresTab({
       thicknessCm: 12,
     };
     onChangeSlabs([...project.slabs, slab]);
-    setExpandedKey(`slab:${slab.id}`);
+    setExpandedKeys((prev) => new Set(prev).add(`slab:${slab.id}`));
   };
 
   const { structures: sSum } = summary;
@@ -142,7 +149,7 @@ export function StructuresTab({
         {/* COLUMNAS */}
         {project.columns.map((col, idx) => {
           const key = `col:${col.id}`;
-          const isExpanded = expandedKey === key;
+          const isExpanded = expandedKeys.has(key);
           const res = calculateColumn(col, concreteMix, wastePercent);
           const updateCol = (patch: Partial<ColumnItem>) =>
             onChangeColumns(project.columns.map((c) => (c.id === col.id ? { ...c, ...patch } : c)));
@@ -155,7 +162,7 @@ export function StructuresTab({
               }`}
             >
               <div
-                onClick={() => setExpandedKey(isExpanded ? null : key)}
+                onClick={() => toggleExpanded(key)}
                 className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4.5 py-3.5"
               >
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -252,7 +259,7 @@ export function StructuresTab({
         {/* VIGAS */}
         {project.beams.map((beam, idx) => {
           const key = `beam:${beam.id}`;
-          const isExpanded = expandedKey === key;
+          const isExpanded = expandedKeys.has(key);
           const res = calculateBeam(beam, concreteMix, wastePercent);
           const updateBeam = (patch: Partial<BeamItem>) =>
             onChangeBeams(project.beams.map((b) => (b.id === beam.id ? { ...b, ...patch } : b)));
@@ -265,7 +272,7 @@ export function StructuresTab({
               }`}
             >
               <div
-                onClick={() => setExpandedKey(isExpanded ? null : key)}
+                onClick={() => toggleExpanded(key)}
                 className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4.5 py-3.5"
               >
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -362,7 +369,7 @@ export function StructuresTab({
         {/* LOSAS */}
         {project.slabs.map((slab, idx) => {
           const key = `slab:${slab.id}`;
-          const isExpanded = expandedKey === key;
+          const isExpanded = expandedKeys.has(key);
           const res = calculateSlab(slab, concreteMix, wastePercent);
           const updateSlab = (patch: Partial<SlabItem>) =>
             onChangeSlabs(project.slabs.map((s) => (s.id === slab.id ? { ...s, ...patch } : s)));
@@ -375,7 +382,7 @@ export function StructuresTab({
               }`}
             >
               <div
-                onClick={() => setExpandedKey(isExpanded ? null : key)}
+                onClick={() => toggleExpanded(key)}
                 className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4.5 py-3.5"
               >
                 <div className="flex flex-wrap items-center gap-2.5">

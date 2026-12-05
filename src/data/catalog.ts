@@ -31,6 +31,14 @@ export const BRICK_CATALOG: BrickType[] = [
     defaultJointCm: 2,
   },
   {
+    id: 'doble_muro_20',
+    name: 'Ladrillo Doble Muro del 20',
+    thicknessCm: 20,
+    heightCm: 18,
+    lengthCm: 33,
+    defaultJointCm: 2,
+  },
+  {
     id: 'comun_soga',
     name: 'Ladrillo Común a soga (pared 15)',
     thicknessCm: 12,
