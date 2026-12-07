@@ -50,6 +50,7 @@ export function createDefaultProject(name = 'Obra Principal'): Project {
     ],
     beams: [],
     slabs: [],
+    manualMaterials: [],
     purchases: [],
     prices: {},
   };
@@ -136,6 +137,7 @@ function normalizeProject(raw: Partial<Project>): Project {
     columns: Array.isArray(raw.columns) ? normalizeColumns(raw.columns) : [],
     beams: Array.isArray(raw.beams) ? normalizeBeams(raw.beams) : [],
     slabs: Array.isArray(raw.slabs) ? raw.slabs : [],
+    manualMaterials: Array.isArray(raw.manualMaterials) ? raw.manualMaterials : [],
     purchases: Array.isArray(raw.purchases) ? raw.purchases : [],
     prices: raw.prices && typeof raw.prices === 'object' ? raw.prices : {},
   };

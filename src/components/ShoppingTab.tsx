@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Check, Copy, Plus, Printer, Trash2 } from 'lucide-react';
-import { MaterialCategory, Project, PurchaseTicketItem } from '../types/obra';
+import { Check, Copy, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
+import { ManualMaterialItem, MaterialCategory, Project, PurchaseTicketItem } from '../types/obra';
 import { getPurchasedByMaterial, ProjectSummary } from '../utils/calculations';
 import { buildWhatsAppList } from '../utils/formatters';
 import { PurchaseModal } from './PurchaseModal';
+import { ManualMaterialModal } from './ManualMaterialModal';
 
 interface ShoppingTabProps {
   project: Project;
   summary: ProjectSummary;
   onAddPurchase: (date: string, note: string, items: PurchaseTicketItem[]) => void;
   onDeletePurchase: (ticketId: string) => void;
+  onSaveManualMaterial: (item: Omit<ManualMaterialItem, 'id'>, existingId?: string) => void;
+  onDeleteManualMaterial: (manualId: string) => void;
 }
 
 export function ShoppingTab({
@@ -17,8 +20,12 @@ export function ShoppingTab({
   summary,
   onAddPurchase,
   onDeletePurchase,
+  onSaveManualMaterial,
+  onDeleteManualMaterial,
 }: ShoppingTabProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [manualModalOpen, setManualModalOpen] = useState(false);
+  const [editingManual, setEditingManual] = useState<ManualMaterialItem | null>(null);
   const [copiedMode, setCopiedMode] = useState<'remaining' | 'all' | null>(null);
 
   const materials = summary.consolidated;
@@ -55,6 +62,7 @@ export function ShoppingTab({
     'Áridos',
     'Hormigón elaborado',
     'Hierros',
+    'Otros',
   ];
 
   return (
@@ -69,6 +77,17 @@ export function ShoppingTab({
           >
             <Plus className="h-4 w-4" />
             Cargar nueva compra
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingManual(null);
+              setManualModalOpen(true);
+            }}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-white px-3 text-xs font-semibold hover:bg-[var(--surface-soft)]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Agregar material
           </button>
           <button
             type="button"
@@ -141,7 +160,14 @@ export function ShoppingTab({
                       return (
                         <tr key={m.key} className="border-b border-[var(--border)] last:border-b-0">
                           <td className="px-4 py-3">
-                            <div className="font-semibold">{m.name}</div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold">{m.name}</span>
+                              {m.isManual && (
+                                <span className="rounded-full bg-[var(--surface-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
+                                  Manual
+                                </span>
+                              )}
+                            </div>
                             {(m.detail || m.rawExactText) && (
                               <div className="text-xs text-[var(--text-muted)]">
                                 {[m.detail, m.rawExactText].filter(Boolean).join(' · ')}
@@ -158,15 +184,45 @@ export function ShoppingTab({
                             {remaining} {m.unitLabel}
                           </td>
                           <td className="px-4 py-3">
-                            {isDone ? (
-                              <span className="inline-block rounded-full bg-[var(--green-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--green)]">
-                                Completo
-                              </span>
-                            ) : (
-                              <span className="inline-block rounded-full bg-[var(--amber-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--amber)]">
-                                Falta comprar
-                              </span>
-                            )}
+                            <div className="flex items-center justify-between gap-2">
+                              {isDone ? (
+                                <span className="inline-block rounded-full bg-[var(--green-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--green)]">
+                                  Completo
+                                </span>
+                              ) : (
+                                <span className="inline-block rounded-full bg-[var(--amber-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--amber)]">
+                                  Falta comprar
+                                </span>
+                              )}
+                              {m.isManual && m.manualId && (
+                                <div className="no-print flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    title="Editar material manual"
+                                    onClick={() => {
+                                      const found = (project.manualMaterials ?? []).find(
+                                        (item) => item.id === m.manualId
+                                      );
+                                      if (found) {
+                                        setEditingManual(found);
+                                        setManualModalOpen(true);
+                                      }
+                                    }}
+                                    className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--text)]"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Eliminar material manual"
+                                    onClick={() => onDeleteManualMaterial(m.manualId!)}
+                                    className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -251,6 +307,16 @@ export function ShoppingTab({
         purchasedTotals={purchasedTotals}
         onClose={() => setModalOpen(false)}
         onSave={onAddPurchase}
+      />
+
+      <ManualMaterialModal
+        open={manualModalOpen}
+        editingItem={editingManual}
+        onClose={() => {
+          setManualModalOpen(false);
+          setEditingManual(null);
+        }}
+        onSave={onSaveManualMaterial}
       />
     </div>
   );

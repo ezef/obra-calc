@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppState, ConcreteMixId, Project, PurchaseTicketItem } from './types/obra';
+import { AppState, ConcreteMixId, ManualMaterialItem, Project, PurchaseTicketItem } from './types/obra';
 import { calculateProjectSummary } from './utils/calculations';
 import {
   createDefaultProject,
@@ -171,6 +171,29 @@ export function App() {
               updateActiveProject((p) => ({
                 ...p,
                 purchases: p.purchases.filter((t) => t.id !== ticketId),
+              }))
+            }
+            onSaveManualMaterial={(item: Omit<ManualMaterialItem, 'id'>, existingId?: string) =>
+              updateActiveProject((p) => {
+                const current = p.manualMaterials ?? [];
+                if (existingId) {
+                  return {
+                    ...p,
+                    manualMaterials: current.map((m) =>
+                      m.id === existingId ? { ...item, id: existingId } : m
+                    ),
+                  };
+                }
+                return {
+                  ...p,
+                  manualMaterials: [...current, { ...item, id: crypto.randomUUID() }],
+                };
+              })
+            }
+            onDeleteManualMaterial={(manualId) =>
+              updateActiveProject((p) => ({
+                ...p,
+                manualMaterials: (p.manualMaterials ?? []).filter((m) => m.id !== manualId),
               }))
             }
           />

@@ -118,6 +118,15 @@ export interface ProjectSettings {
   concreteMix: ConcreteMixId;
 }
 
+export interface ManualMaterialItem {
+  id: string;
+  name: string;
+  category: MaterialCategory;
+  unitLabel: string;
+  quantity: number;
+  detail?: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -127,6 +136,7 @@ export interface Project {
   columns: ColumnItem[];
   beams: BeamItem[];
   slabs: SlabItem[];
+  manualMaterials?: ManualMaterialItem[];
   purchases: PurchaseTicket[];
   prices: Record<string, number>;
 }
@@ -141,7 +151,8 @@ export type MaterialCategory =
   | 'Cemento, Cal y Aditivos'
   | 'Áridos'
   | 'Hormigón elaborado'
-  | 'Hierros';
+  | 'Hierros'
+  | 'Otros';
 
 export interface ConsolidatedMaterial {
   key: string;
@@ -151,4 +162,6 @@ export interface ConsolidatedMaterial {
   neededPurchaseQty: number; // cantidad redondeada para pedir/comprar (entero para u., bolsas, bolsones, barras; 1 decimal para L)
   rawExactText?: string;   // ej. "1.275 kg" o "2,28 m³"
   detail?: string;         // ej. "bolsas de 25 kg" o "barras de 12 m"
+  isManual?: boolean;
+  manualId?: string;
 }

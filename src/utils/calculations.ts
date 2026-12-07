@@ -499,6 +499,21 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
     }
   }
 
+  for (const manual of project.manualMaterials ?? []) {
+    if (manual.quantity > 0 && manual.name.trim()) {
+      consolidated.push({
+        key: `manual_${manual.id}`,
+        category: manual.category || 'Otros',
+        name: manual.name.trim(),
+        unitLabel: manual.unitLabel.trim() || 'u.',
+        neededPurchaseQty: manual.quantity,
+        detail: manual.detail?.trim() || undefined,
+        isManual: true,
+        manualId: manual.id,
+      });
+    }
+  }
+
   return {
     walls: {
       totalNetAreaM2: wallsNetArea,

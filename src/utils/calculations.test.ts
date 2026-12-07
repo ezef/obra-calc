@@ -244,4 +244,45 @@ describe('Consolidado de proyecto y compras acumulativas en cuotas', () => {
     // Los hierros de la columna siguen estando
     expect(summary.consolidated.find((m) => m.key === 'rebar_12mm')?.neededPurchaseQty).toBe(1);
   });
+
+  it('incluye materiales manuales en el consolidado y permite seguimiento de compras', () => {
+    const project: Project = {
+      id: 'p3',
+      name: 'Con manuales',
+      updatedAt: '',
+      settings: { wastePercent: 10, concreteMix: '1:2:3' },
+      walls: [],
+      columns: [],
+      beams: [],
+      slabs: [],
+      manualMaterials: [
+        {
+          id: 'v1',
+          name: 'Viguetas pretensadas 4,20 m',
+          category: 'Otros',
+          unitLabel: 'u.',
+          quantity: 14,
+          detail: 'Techo galería',
+        },
+      ],
+      purchases: [
+        {
+          id: 't1',
+          date: '2026-12-07',
+          note: 'Seña',
+          items: [{ materialKey: 'manual_v1', quantity: 6 }],
+        },
+      ],
+      prices: {},
+    };
+
+    const summary = calculateProjectSummary(project);
+    const manualItem = summary.consolidated.find((m) => m.key === 'manual_v1');
+    expect(manualItem).toBeDefined();
+    expect(manualItem?.neededPurchaseQty).toBe(14);
+    expect(manualItem?.isManual).toBe(true);
+
+    const bought = getPurchasedByMaterial(project);
+    expect(bought['manual_v1']).toBe(6);
+  });
 });
