@@ -100,6 +100,7 @@ function normalizeColumns(columns: Partial<ColumnItem>[]): ColumnItem[] {
     })),
     stirrupsEnabled: Boolean(c.stirrupsEnabled),
     stirrupSpacingCm: typeof c.stirrupSpacingCm === 'number' ? c.stirrupSpacingCm : 18,
+    concreteSource: c.concreteSource === 'truck' ? 'truck' : 'onsite',
   }));
 }
 
@@ -117,6 +118,7 @@ function normalizeBeams(beams: Partial<BeamItem>[]): BeamItem[] {
     })),
     stirrupsEnabled: Boolean(b.stirrupsEnabled),
     stirrupSpacingCm: typeof b.stirrupSpacingCm === 'number' ? b.stirrupSpacingCm : 20,
+    concreteSource: b.concreteSource === 'truck' ? 'truck' : 'onsite',
   }));
 }
 

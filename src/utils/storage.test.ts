@@ -97,4 +97,28 @@ describe('Exportación e importación de respaldos JSON', () => {
       expect(parsed.project.manualMaterials).toEqual([]);
     }
   });
+
+  it('conserva concreteSource (truck/onsite) en columnas, vigas y losas al serializar y parsear', () => {
+    const project = createDefaultProject('Con camión');
+    project.columns[0].concreteSource = 'truck';
+    project.beams.push({
+      id: 'b-truck',
+      alias: 'Viga camión',
+      quantity: 1,
+      widthCm: 20,
+      heightCm: 30,
+      lengthCm: 400,
+      rebars: [{ id: 'r1', count: 4, diameter: 10 }],
+      stirrupsEnabled: true,
+      stirrupSpacingCm: 15,
+      concreteSource: 'truck',
+    });
+
+    const parsed = parseBackupJson(serializeProjectBackup(project));
+    expect(parsed.kind).toBe('single');
+    if (parsed.kind === 'single') {
+      expect(parsed.project.columns[0].concreteSource).toBe('truck');
+      expect(parsed.project.beams[0].concreteSource).toBe('truck');
+    }
+  });
 });
