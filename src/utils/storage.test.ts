@@ -95,6 +95,9 @@ describe('Exportación e importación de respaldos JSON', () => {
       expect(parsed.project.beams[0].rebars).toHaveLength(1);
       expect(parsed.project.beams[0].rebars?.[0]).toMatchObject({ count: 4, diameter: 10 });
       expect(parsed.project.manualMaterials).toEqual([]);
+      expect(parsed.project.laborPrices).toEqual({});
+      expect(parsed.project.laborAreaOverrides).toEqual({});
+      expect(parsed.project.manualLaborItems).toEqual([]);
     }
   });
 
