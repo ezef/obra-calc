@@ -285,4 +285,57 @@ describe('Consolidado de proyecto y compras acumulativas en cuotas', () => {
     const bought = getPurchasedByMaterial(project);
     expect(bought['manual_v1']).toBe(6);
   });
+
+  it('calcula los m² de mano de obra (paredes, revoques, capa aisladora, vigas y losas)', () => {
+    const project: Project = {
+      id: 'p4',
+      name: 'Mano de obra',
+      updatedAt: '',
+      settings: { wastePercent: 10, concreteMix: '1:2:3' },
+      walls: [
+        {
+          ...baseWall,
+          // 8.40 m² netos, ambos lados con grueso + capa aisladora exterior
+          plaster: {
+            mode: 'both',
+            interior: { grueso: true, fino: false },
+            exterior: { capaAisladora: true, grueso: true, fino: false },
+          },
+        },
+      ],
+      columns: [],
+      beams: [
+        {
+          id: 'b1',
+          alias: 'Viga encadenado',
+          quantity: 2,
+          widthCm: 20,
+          heightCm: 30,
+          lengthCm: 500, // 2 * 5m = 10 m lineales; 2 * 5m * 0.30m = 3.0 m²
+          rebars: [],
+          stirrupsEnabled: false,
+          stirrupSpacingCm: 20,
+        },
+      ],
+      slabs: [
+        {
+          id: 's1',
+          alias: 'Losa',
+          widthCm: 400,
+          lengthCm: 300, // 12 m²
+          thicknessCm: 12,
+        },
+      ],
+      purchases: [],
+      prices: {},
+    };
+
+    const summary = calculateProjectSummary(project);
+    expect(summary.labor.masonryM2).toBeCloseTo(8.4, 4);
+    expect(summary.labor.plasterM2).toBeCloseTo(16.8, 4); // 2 caras
+    expect(summary.labor.waterproofingM2).toBeCloseTo(8.4, 4); // exterior
+    expect(summary.labor.beamM2).toBeCloseTo(3.0, 4);
+    expect(summary.labor.beamLinearM).toBeCloseTo(10, 4);
+    expect(summary.labor.slabM2).toBeCloseTo(12, 4);
+  });
 });

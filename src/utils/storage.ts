@@ -53,6 +53,9 @@ export function createDefaultProject(name = 'Obra Principal'): Project {
     manualMaterials: [],
     purchases: [],
     prices: {},
+    laborPrices: {},
+    laborAreaOverrides: {},
+    manualLaborItems: [],
   };
 }
 
@@ -142,6 +145,12 @@ function normalizeProject(raw: Partial<Project>): Project {
     manualMaterials: Array.isArray(raw.manualMaterials) ? raw.manualMaterials : [],
     purchases: Array.isArray(raw.purchases) ? raw.purchases : [],
     prices: raw.prices && typeof raw.prices === 'object' ? raw.prices : {},
+    laborPrices: raw.laborPrices && typeof raw.laborPrices === 'object' ? raw.laborPrices : {},
+    laborAreaOverrides:
+      raw.laborAreaOverrides && typeof raw.laborAreaOverrides === 'object'
+        ? raw.laborAreaOverrides
+        : {},
+    manualLaborItems: Array.isArray(raw.manualLaborItems) ? raw.manualLaborItems : [],
   };
 }
 

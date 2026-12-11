@@ -127,6 +127,14 @@ export interface ManualMaterialItem {
   detail?: string;
 }
 
+export interface ManualLaborItem {
+  id: string;
+  name: string;
+  quantity: number;
+  unitLabel: string;
+  unitPrice: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -139,6 +147,9 @@ export interface Project {
   manualMaterials?: ManualMaterialItem[];
   purchases: PurchaseTicket[];
   prices: Record<string, number>;
+  laborPrices?: Record<string, number>;
+  laborAreaOverrides?: Record<string, number>;
+  manualLaborItems?: ManualLaborItem[];
 }
 
 export interface AppState {

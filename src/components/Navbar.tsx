@@ -1,7 +1,7 @@
 import { BookOpen, SlidersHorizontal } from 'lucide-react';
 import { Project } from '../types/obra';
 
-export type ActiveTab = 'walls' | 'structures' | 'shopping' | 'budget';
+export type ActiveTab = 'walls' | 'structures' | 'shopping' | 'budget' | 'labor';
 
 interface NavbarProps {
   projects: Project[];
@@ -29,6 +29,7 @@ export function Navbar({
     { id: 'structures', label: 'Estructuras', dotClass: 'bg-[#2563eb]' },
     { id: 'shopping', label: 'Lista de Compras', dotClass: 'bg-[#15803d]' },
     { id: 'budget', label: 'Presupuesto', dotClass: 'bg-[#b45309]' },
+    { id: 'labor', label: 'Mano de Obra', dotClass: 'bg-[#7c3aed]' },
   ];
 
   return (

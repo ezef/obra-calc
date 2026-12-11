@@ -301,6 +301,14 @@ export interface ProjectSummary {
     stoneM3: number;
     rebarMetersByDiameter: Partial<Record<RebarDiameter, number>>;
   };
+  labor: {
+    masonryM2: number;
+    plasterM2: number;
+    waterproofingM2: number;
+    beamM2: number;
+    beamLinearM: number;
+    slabM2: number;
+  };
   consolidated: ConsolidatedMaterial[];
 }
 
@@ -308,6 +316,8 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
   const { wastePercent, concreteMix } = project.settings;
 
   let wallsNetArea = 0;
+  let plasterM2 = 0;
+  let waterproofingM2 = 0;
   let wallsCementKg = 0;
   let wallsHydraulicLimeKg = 0;
   let wallsAerialLimeKg = 0;
@@ -319,6 +329,16 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
   for (const wall of project.walls) {
     const res = calculateWall(wall, wastePercent);
     wallsNetArea += res.netAreaM2;
+    const { mode, interior, exterior } = wall.plaster;
+    if ((mode === 'interior' || mode === 'both') && (interior.grueso || interior.fino)) {
+      plasterM2 += res.netAreaM2;
+    }
+    if ((mode === 'exterior' || mode === 'both') && (exterior.grueso || exterior.fino)) {
+      plasterM2 += res.netAreaM2;
+    }
+    if ((mode === 'exterior' || mode === 'both') && exterior.capaAisladora) {
+      waterproofingM2 += res.netAreaM2;
+    }
     wallsCementKg += res.cementKg;
     wallsHydraulicLimeKg += res.hydraulicLimeKg;
     wallsAerialLimeKg += res.aerialLimeKg;
@@ -369,6 +389,20 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
   );
   project.slabs.forEach((s) =>
     mergeStruct(calculateSlab(s, concreteMix, wastePercent), s.concreteSource ?? 'onsite')
+  );
+
+  const beamM2 = project.beams.reduce(
+    (sum, b) =>
+      sum + Math.max(0, b.quantity) * (Math.max(0, b.lengthCm) / 100) * (Math.max(0, b.heightCm) / 100),
+    0
+  );
+  const beamLinearM = project.beams.reduce(
+    (sum, b) => sum + Math.max(0, b.quantity) * (Math.max(0, b.lengthCm) / 100),
+    0
+  );
+  const slabM2 = project.slabs.reduce(
+    (sum, s) => sum + (Math.max(0, s.widthCm) / 100) * (Math.max(0, s.lengthCm) / 100),
+    0
   );
 
   const consolidated: ConsolidatedMaterial[] = [];
@@ -533,6 +567,14 @@ export function calculateProjectSummary(project: Project): ProjectSummary {
       coarseSandM3: structSandM3,
       stoneM3: structStoneM3,
       rebarMetersByDiameter,
+    },
+    labor: {
+      masonryM2: wallsNetArea,
+      plasterM2,
+      waterproofingM2,
+      beamM2,
+      beamLinearM,
+      slabM2,
     },
     consolidated,
   };

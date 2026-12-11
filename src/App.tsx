@@ -13,6 +13,7 @@ import { WallsTab } from './components/WallsTab';
 import { StructuresTab } from './components/StructuresTab';
 import { ShoppingTab } from './components/ShoppingTab';
 import { BudgetTab } from './components/BudgetTab';
+import { LaborTab } from './components/LaborTab';
 import { SettingsModal } from './components/SettingsModal';
 import { GuideModal } from './components/GuideModal';
 
@@ -208,6 +209,30 @@ export function App() {
                 ...p,
                 prices: { ...p.prices, [key]: price },
               }))
+            }
+          />
+        )}
+
+        {activeTab === 'labor' && (
+          <LaborTab
+            project={activeProject}
+            summary={summary}
+            onUpdateLaborPrice={(key, price) =>
+              updateActiveProject((p) => ({
+                ...p,
+                laborPrices: { ...(p.laborPrices ?? {}), [key]: price },
+              }))
+            }
+            onUpdateLaborOverride={(key, area) =>
+              updateActiveProject((p) => {
+                const next = { ...(p.laborAreaOverrides ?? {}) };
+                if (area === null) delete next[key];
+                else next[key] = area;
+                return { ...p, laborAreaOverrides: next };
+              })
+            }
+            onChangeManualLabor={(manualLaborItems) =>
+              updateActiveProject((p) => ({ ...p, manualLaborItems }))
             }
           />
         )}
