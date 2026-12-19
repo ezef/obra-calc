@@ -14,6 +14,7 @@ import {
   calculateSlab,
   getElementRebars,
   ProjectSummary,
+  StructureCalculation,
 } from '../utils/calculations';
 import { formatNumber } from '../utils/formatters';
 
@@ -250,6 +251,11 @@ export function StructuresTab({
                     onChangeStirrupsEnabled={(stirrupsEnabled) => updateCol({ stirrupsEnabled })}
                     onChangeStirrupSpacing={(stirrupSpacingCm) => updateCol({ stirrupSpacingCm })}
                   />
+
+                  <ElementMaterialsStrip
+                    calc={res}
+                    concreteSource={col.concreteSource ?? 'onsite'}
+                  />
                 </div>
               )}
             </article>
@@ -360,6 +366,11 @@ export function StructuresTab({
                     onChangeStirrupsEnabled={(stirrupsEnabled) => updateBeam({ stirrupsEnabled })}
                     onChangeStirrupSpacing={(stirrupSpacingCm) => updateBeam({ stirrupSpacingCm })}
                   />
+
+                  <ElementMaterialsStrip
+                    calc={res}
+                    concreteSource={beam.concreteSource ?? 'onsite'}
+                  />
                 </div>
               )}
             </article>
@@ -453,6 +464,11 @@ export function StructuresTab({
                     <NumUnitField label="Largo" unit="cm" value={slab.lengthCm} onChange={(v) => updateSlab({ lengthCm: v })} />
                     <NumUnitField label="Espesor" unit="cm" value={slab.thicknessCm} onChange={(v) => updateSlab({ thicknessCm: v })} />
                   </div>
+
+                  <ElementMaterialsStrip
+                    calc={res}
+                    concreteSource={slab.concreteSource ?? 'onsite'}
+                  />
                 </div>
               )}
             </article>
@@ -466,6 +482,19 @@ export function StructuresTab({
         <p className="num mb-3.5 text-xs text-[var(--text-muted)]">
           {CONCRETE_MIXES[concreteMix].label} · {formatNumber(sSum.totalConcreteM3)} m³ (c/ {wastePercent}% desp.)
         </p>
+
+        {/* Parcializado por rubro (Columnas / Vigas / Losas) */}
+        {(project.columns.length > 0 || project.beams.length > 0 || project.slabs.length > 0) && (
+          <PartialByRubro
+            project={project}
+            concreteMix={concreteMix}
+            wastePercent={wastePercent}
+          />
+        )}
+
+        <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          Total de estructuras
+        </div>
 
         <div className="num mb-4 flex flex-col gap-2.5">
           {sSum.onsiteConcreteM3 > 0 && (
@@ -561,6 +590,136 @@ export function StructuresTab({
           Ver lista de compras →
         </button>
       </aside>
+    </div>
+  );
+}
+
+function ElementMaterialsStrip({
+  calc,
+  concreteSource,
+}: {
+  calc: StructureCalculation;
+  concreteSource: ConcreteSource;
+}) {
+  const cementBags = Math.ceil(calc.cementKg / CEMENT_BAG_KG);
+  const rebars = (Object.entries(calc.rebarMetersByDiameter) as [string, number][]).sort(
+    (a, b) => Number(a[0]) - Number(b[0])
+  );
+
+  return (
+    <div className="num mt-4 rounded-lg border border-blue-100 bg-[var(--blue-soft)] px-3.5 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {concreteSource === 'truck' ? (
+          <span>
+            <strong>Hormigón elaborado:</strong> {formatNumber(calc.volumeM3)} m³ (camión)
+          </span>
+        ) : (
+          <span>
+            <strong>Hormigón ({formatNumber(calc.volumeM3)} m³):</strong> {cementBags}{' '}
+            {cementBags === 1 ? 'bolsa' : 'bolsas'} cemento (25 kg) · {formatNumber(calc.coarseSandM3)}{' '}
+            m³ arena · {formatNumber(calc.stoneM3)} m³ piedra
+          </span>
+        )}
+      </div>
+
+      {rebars.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {rebars.map(([diam, meters]) => {
+            const bars = Math.ceil(meters / REBAR_BAR_METERS);
+            return (
+              <span
+                key={diam}
+                className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--text)]"
+              >
+                <span className="text-[var(--blue)]">Ø {diam} mm:</span>
+                <span>
+                  {formatNumber(meters, 1)} m ({bars} {bars === 1 ? 'barra' : 'barras'} 12 m)
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PartialByRubro({
+  project,
+  concreteMix,
+  wastePercent,
+}: {
+  project: Project;
+  concreteMix: Project['settings']['concreteMix'];
+  wastePercent: number;
+}) {
+  const summarizeGroup = (calcs: StructureCalculation[]) => {
+    let volumeM3 = 0;
+    const rebars: Record<number, number> = {};
+    for (const c of calcs) {
+      volumeM3 += c.volumeM3;
+      for (const [dStr, m] of Object.entries(c.rebarMetersByDiameter)) {
+        const d = Number(dStr);
+        rebars[d] = (rebars[d] ?? 0) + (m ?? 0);
+      }
+    }
+    const sortedRebars = Object.entries(rebars).sort((a, b) => Number(a[0]) - Number(b[0]));
+    return { volumeM3, sortedRebars };
+  };
+
+  const groups: { label: string; count: number; data: ReturnType<typeof summarizeGroup> }[] = [];
+  if (project.columns.length > 0) {
+    groups.push({
+      label: 'Columnas',
+      count: project.columns.length,
+      data: summarizeGroup(
+        project.columns.map((c) => calculateColumn(c, concreteMix, wastePercent))
+      ),
+    });
+  }
+  if (project.beams.length > 0) {
+    groups.push({
+      label: 'Vigas',
+      count: project.beams.length,
+      data: summarizeGroup(project.beams.map((b) => calculateBeam(b, concreteMix, wastePercent))),
+    });
+  }
+  if (project.slabs.length > 0) {
+    groups.push({
+      label: 'Losas',
+      count: project.slabs.length,
+      data: summarizeGroup(project.slabs.map((s) => calculateSlab(s, concreteMix, wastePercent))),
+    });
+  }
+
+  return (
+    <div className="num mb-4 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3">
+      <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        Parcial por rubro
+      </div>
+      <div className="flex flex-col gap-2">
+        {groups.map((g) => (
+          <div key={g.label} className="border-b border-dashed border-[var(--border)] pb-2 last:border-b-0 last:pb-0">
+            <div className="flex items-baseline justify-between text-xs font-semibold">
+              <span>{g.label}</span>
+              <span className="text-[var(--blue)]">{formatNumber(g.data.volumeM3)} m³</span>
+            </div>
+            {g.data.sortedRebars.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
+                {g.data.sortedRebars.map(([diam, meters]) => {
+                  const bars = Math.ceil(meters / REBAR_BAR_METERS);
+                  return (
+                    <span key={diam}>
+                      <strong className="text-[var(--text)]">Ø{diam}:</strong> {formatNumber(meters, 1)} m ({bars}{' '}
+                      {bars === 1 ? 'barra' : 'barras'})
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
