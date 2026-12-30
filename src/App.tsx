@@ -234,6 +234,21 @@ export function App() {
             onChangeManualLabor={(manualLaborItems) =>
               updateActiveProject((p) => ({ ...p, manualLaborItems }))
             }
+            onAddLaborPayment={(date, amount, note) =>
+              updateActiveProject((p) => ({
+                ...p,
+                laborPayments: [
+                  { id: crypto.randomUUID(), date, amount, note },
+                  ...(p.laborPayments ?? []),
+                ],
+              }))
+            }
+            onDeleteLaborPayment={(paymentId) =>
+              updateActiveProject((p) => ({
+                ...p,
+                laborPayments: (p.laborPayments ?? []).filter((pay) => pay.id !== paymentId),
+              }))
+            }
           />
         )}
       </main>

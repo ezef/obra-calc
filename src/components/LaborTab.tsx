@@ -1,5 +1,6 @@
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { ManualLaborItem, Project } from '../types/obra';
+import { useState } from 'react';
+import { Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { LaborPayment, ManualLaborItem, Project } from '../types/obra';
 import { ProjectSummary } from '../utils/calculations';
 import { formatCurrency, formatNumber } from '../utils/formatters';
 
@@ -9,6 +10,8 @@ interface LaborTabProps {
   onUpdateLaborPrice: (key: string, price: number) => void;
   onUpdateLaborOverride: (key: string, area: number | null) => void;
   onChangeManualLabor: (items: ManualLaborItem[]) => void;
+  onAddLaborPayment: (date: string, amount: number, note: string) => void;
+  onDeleteLaborPayment: (paymentId: string) => void;
 }
 
 export function LaborTab({
@@ -17,10 +20,18 @@ export function LaborTab({
   onUpdateLaborPrice,
   onUpdateLaborOverride,
   onChangeManualLabor,
+  onAddLaborPayment,
+  onDeleteLaborPayment,
 }: LaborTabProps) {
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [payAmount, setPayAmount] = useState('');
+  const [payNote, setPayNote] = useState('');
+
   const laborPrices = project.laborPrices ?? {};
   const laborOverrides = project.laborAreaOverrides ?? {};
   const manualItems = project.manualLaborItems ?? [];
+  const laborPayments: LaborPayment[] = project.laborPayments ?? [];
 
   const standardRows = [
     {
@@ -70,6 +81,9 @@ export function LaborTab({
   );
 
   const totalLabor = standardTotal + manualTotal;
+  const totalPaid = laborPayments.reduce((sum, p) => sum + Math.max(0, p.amount), 0);
+  const remainingLabor = Math.max(0, totalLabor - totalPaid);
+  const paidPct = totalLabor > 0 ? Math.min(100, Math.round((totalPaid / totalLabor) * 100)) : 0;
 
   const totalMaterials = summary.consolidated.reduce(
     (sum, m) => sum + m.neededPurchaseQty * (project.prices[m.key] ?? 0),
@@ -77,6 +91,21 @@ export function LaborTab({
   );
 
   const grandTotal = totalLabor + totalMaterials;
+
+  const openPaymentModal = () => {
+    setPayDate(new Date().toISOString().slice(0, 10));
+    setPayAmount('');
+    setPayNote('');
+    setPaymentModalOpen(true);
+  };
+
+  const handleSavePayment = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseFloat(payAmount);
+    if (!amt || amt <= 0) return;
+    onAddLaborPayment(payDate || new Date().toISOString().slice(0, 10), amt, payNote.trim());
+    setPaymentModalOpen(false);
+  };
 
   const addManualLabor = () => {
     onChangeManualLabor([
@@ -100,33 +129,56 @@ export function LaborTab({
             Los m² se calculan automáticamente desde tus paredes y estructuras (podés ajustarlos si necesitás).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={addManualLabor}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-white px-3 text-xs font-semibold hover:bg-[var(--surface-soft)]"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Agregar otro trabajo
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={openPaymentModal}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#7c3aed] px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-[#6d28d9]"
+          >
+            <Plus className="h-4 w-4" />
+            Cargar pago
+          </button>
+          <button
+            type="button"
+            onClick={addManualLabor}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-white px-3 text-xs font-semibold hover:bg-[var(--surface-soft)]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Agregar otro trabajo
+          </button>
+        </div>
       </div>
 
       {/* KPIs */}
-      <div className="num mb-4.5 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div className="num mb-4.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-sm">
           <div className="text-xs font-semibold text-[var(--text-muted)]">Total mano de obra</div>
           <div className="mt-1 text-2xl font-bold text-[#7c3aed]">{formatCurrency(totalLabor)}</div>
+          <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+            Mat. + MO: {formatCurrency(grandTotal)}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-sm">
+          <div className="text-xs font-semibold text-[var(--text-muted)]">Ya pagado ({paidPct}%)</div>
+          <div className="mt-1 text-2xl font-bold text-[var(--green)]">
+            {formatCurrency(totalPaid)}
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface-soft)]">
+            <div
+              className="h-full rounded-full bg-[var(--green)] transition-all"
+              style={{ width: `${paidPct}%` }}
+            />
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-sm">
+          <div className="text-xs font-semibold text-[var(--text-muted)]">Saldo por pagar</div>
+          <div className="mt-1 text-2xl font-bold text-[var(--amber)]">
+            {formatCurrency(remainingLabor)}
+          </div>
         </div>
         <div className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-sm">
           <div className="text-xs font-semibold text-[var(--text-muted)]">Total materiales</div>
           <div className="mt-1 text-2xl font-bold">{formatCurrency(totalMaterials)}</div>
-        </div>
-        <div className="rounded-xl border border-[var(--border)] bg-white p-4 shadow-sm">
-          <div className="text-xs font-semibold text-[var(--text-muted)]">
-            Total general (Materiales + Mano de obra)
-          </div>
-          <div className="mt-1 text-2xl font-bold text-[var(--primary)]">
-            {formatCurrency(grandTotal)}
-          </div>
         </div>
       </div>
 
@@ -297,6 +349,155 @@ export function LaborTab({
           </tbody>
         </table>
       </div>
+
+      {/* Histórico de pagos de mano de obra */}
+      <div className="mt-6 mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-[17px] font-bold">Histórico de pagos</h2>
+          <span className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 text-xs font-semibold text-[#7c3aed]">
+            {laborPayments.length} {laborPayments.length === 1 ? 'pago' : 'pagos'}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={openPaymentModal}
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-input)] bg-white px-3 text-xs font-semibold hover:bg-[var(--surface-soft)]"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Cargar pago
+        </button>
+      </div>
+
+      <div className="num flex flex-col gap-2.5">
+        {laborPayments.length === 0 ? (
+          <div className="rounded-xl border border-[var(--border)] bg-white p-4 text-sm text-[var(--text-muted)]">
+            Todavía no cargaste pagos de mano de obra. Usá <strong>+ Cargar pago</strong> para ir registrando adelantos o cuotas.
+          </div>
+        ) : (
+          laborPayments.map((payment) => (
+            <div
+              key={payment.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-white px-4 py-3 shadow-sm"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="text-sm">{payment.date}</strong>
+                  {payment.note && (
+                    <span className="text-[13px] text-[var(--text-muted)]">· {payment.note}</span>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="rounded-full bg-[var(--green-soft)] px-2.5 py-0.5 text-sm font-bold text-[var(--green)]">
+                  {formatCurrency(payment.amount)}
+                </span>
+                <button
+                  type="button"
+                  title="Eliminar pago"
+                  onClick={() => onDeleteLaborPayment(payment.id)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md p-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {paymentModalOpen && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPaymentModalOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-[17px] font-bold">Cargar pago de mano de obra</h3>
+              <button
+                type="button"
+                onClick={() => setPaymentModalOpen(false)}
+                className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--surface-soft)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePayment} className="flex flex-col gap-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[var(--text-muted)]">
+                    Fecha
+                  </label>
+                  <input
+                    type="date"
+                    value={payDate}
+                    onChange={(e) => setPayDate(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-[var(--border-input)] px-2.5 text-sm outline-none focus:border-[#7c3aed]"
+                  />
+                </div>
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="text-xs font-semibold text-[var(--text-muted)]">
+                      Monto ($)
+                    </label>
+                    {remainingLabor > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPayAmount(String(Math.round(remainingLabor)))}
+                        className="cursor-pointer text-[11px] font-semibold text-[#7c3aed] hover:underline"
+                      >
+                        Saldar ({formatCurrency(remainingLabor)})
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="number"
+                    required
+                    autoFocus
+                    min={1}
+                    step="any"
+                    value={payAmount}
+                    onChange={(e) => setPayAmount(e.target.value)}
+                    placeholder="Ej: 150000"
+                    className="num h-9 w-full rounded-lg border border-[var(--border-input)] px-3 text-sm font-medium outline-none focus:border-[#7c3aed]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--text-muted)]">
+                  Concepto / nota (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={payNote}
+                  onChange={(e) => setPayNote(e.target.value)}
+                  placeholder="Ej: Adelanto semana 1 · Levantado de paredes"
+                  className="h-9 w-full rounded-lg border border-[var(--border-input)] px-3 text-sm outline-none focus:border-[#7c3aed]"
+                />
+              </div>
+
+              <div className="mt-1 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentModalOpen(false)}
+                  className="h-9 cursor-pointer rounded-lg border border-[var(--border-input)] bg-white px-4 text-sm font-semibold hover:bg-[var(--surface-soft)]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 cursor-pointer rounded-lg bg-[#7c3aed] px-4 text-sm font-semibold text-white shadow-sm hover:bg-[#6d28d9]"
+                >
+                  Guardar pago
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

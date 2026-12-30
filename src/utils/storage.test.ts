@@ -98,6 +98,7 @@ describe('Exportación e importación de respaldos JSON', () => {
       expect(parsed.project.laborPrices).toEqual({});
       expect(parsed.project.laborAreaOverrides).toEqual({});
       expect(parsed.project.manualLaborItems).toEqual([]);
+      expect(parsed.project.laborPayments).toEqual([]);
     }
   });
 

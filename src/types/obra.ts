@@ -135,6 +135,13 @@ export interface ManualLaborItem {
   unitPrice: number;
 }
 
+export interface LaborPayment {
+  id: string;
+  date: string;
+  amount: number;
+  note: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -150,6 +157,7 @@ export interface Project {
   laborPrices?: Record<string, number>;
   laborAreaOverrides?: Record<string, number>;
   manualLaborItems?: ManualLaborItem[];
+  laborPayments?: LaborPayment[];
 }
 
 export interface AppState {
